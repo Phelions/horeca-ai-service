@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Path
 
-from servicio import logica
+from servicio import config, logica
 from servicio.errores import registrar
 from servicio.esquemas import (
     Consulta,
@@ -37,8 +37,13 @@ ERRORES_RECURSO = {
 
 @app.get("/salud", tags=["sistema"], summary="Comprobar el servicio")
 def salud():
-    """Verifica que el servicio HTTP está levantado y listo para atender peticiones."""
-    return {"estado": "ok"}
+    """Verifica estado del servicio, entorno y disponibilidad de clave sin exponer secretos."""
+    modelo = "configurado" if config.modelo_configurado() else "sin clave"
+    return {
+        "estado": "ok",
+        "entorno": config.entorno(),
+        "modelo": modelo,
+    }
 
 
 @app.post(

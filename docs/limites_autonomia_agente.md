@@ -143,7 +143,7 @@ pip install -r requirements.txt
 Asegúrese de configurar su clave de Gemini en el archivo `.env`:
 ```bash
 cat << 'EOF' > .env
-GEMINI_API_KEY=su_clave_api_aqui
+GEMINI_API_KEY=
 GEMINI_MODEL=gemini-3.8-flash
 LOG_LEVEL=DEBUG
 EOF

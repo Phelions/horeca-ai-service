@@ -87,7 +87,7 @@ cp .env.example .env
 ```
 Edita `.env` y define tu credencial:
 ```ini
-GEMINI_API_KEY=AIzaSy...tu_api_key_real
+GEMINI_API_KEY=
 GEMINI_MODEL=gemini-3.8-flash
 LOG_LEVEL=INFO
 ```
@@ -490,6 +490,76 @@ Se expuso el núcleo funcional de **HORECA AI Service** detrás de una API HTTP 
 .venv/bin/python -m pytest tests/test_api.py -v
 .venv/bin/python -m pytest -v
 ```
+
+---
+
+## 🐳 7.9. Despliegue Contenerizado con Docker y Docker Compose (U3.3 - Bloques 37 y 38)
+
+## Requisitos
+
+- Docker Engine y Docker Compose (`docker compose version`).
+- Puertos `8000` (API FastAPI) y `8080` (interfaz web) libres en el equipo.
+- Opcional, para ejecutar los scripts de verificación y pruebas locales: Python 3.10+ y las dependencias de `requirements-dev.txt`.
+
+## Configuración
+
+1. Copia la plantilla de variables sin secretos:
+   ```bash
+   cp .env.example .env
+   ```
+2. Edita `.env` (excluido de Git en `.gitignore` y de la imagen en `.dockerignore`):
+   - `GEMINI_API_KEY` *(secreto)*: clave de Gemini API; si queda vacía, la API arranca igual e informa `"sin clave"` en `/salud`.
+   - `ENTORNO` *(configuración, opcional)*: `desarrollo` (por omisión) o `produccion`.
+   - `GEMINI_MODEL` *(configuración, opcional)*: modelo por defecto `gemini-3.8-flash`.
+   - `LOG_LEVEL` *(configuración, opcional)*: nivel de logs (`INFO` por omisión).
+   - `HORECA_USAR_API_REAL` *(configuración, opcional)*: `false` (por omisión, modo determinista offline) o `true` para consultar Gemini en vivo.
+
+## Cómo arrancar
+
+Desde la raíz del repositorio (donde están `compose.yaml`, `Dockerfile` e `interfaz/Dockerfile`):
+
+```bash
+docker compose up -d --build
+```
+
+Direcciones publicadas:
+- API y documentación OpenAPI: `http://127.0.0.1:8000/docs`
+- Interfaz web HORECA: `http://127.0.0.1:8080`
+
+## Cómo comprobar que funciona
+
+1. Verifica que `api` e `interfaz` aparecen en estado `healthy`:
+   ```bash
+   docker compose ps
+   ```
+2. Consulta el estado sin exponer secretos en `http://127.0.0.1:8000/salud` (debe responder `"estado": "ok"` y `"modelo": "sin clave"` o `"configurado"`).
+3. Abre `http://127.0.0.1:8080`, escribe `¿Qué acciones de alto riesgo requieren aprobación humana?` y pulsa **Preguntar**; debe mostrar la respuesta citando `docs/limites_autonomia_agente.md`.
+4. Ejecuta los verificadores del Bloque 37 y 38:
+   ```bash
+   .venv/bin/python verificar_dockerfile.py
+   .venv/bin/python verificar_dockerfile.py interfaz/Dockerfile
+   .venv/bin/python verificar_imagen.py horeca-ai-service/api:0.3
+   .venv/bin/python buscar_secretos.py horeca-ai-service/api:0.3
+   .venv/bin/python verificar_stack.py
+   .venv/bin/python verificar_entrega.py
+   ```
+
+## Cómo detener
+
+```bash
+docker compose down
+```
+
+## Problemas frecuentes
+
+- **`Bind for 0.0.0.0:8000 failed: port is already allocated`:** otro proceso (como `uvicorn` local) o contenedor ocupa el puerto `8000` o `8080`. Detén el proceso previo o cambia el puerto izquierdo en `compose.yaml`.
+- **`/salud` informa `"modelo": "sin clave"`:** es normal si `GEMINI_API_KEY` está vacía en `.env`. Si la completaste después de levantar, recrea con `docker compose up -d`.
+- **La interfaz devuelve `502` (`api_no_disponible`):** revisa los logs del servicio con `docker compose logs api`.
+- **Error de permisos o motor apagado en Docker:** verifica `docker ps` antes de ejecutar `docker compose`.
+
+## Verificación cruzada
+
+El registro de revisión del despliegue se encuentra en `docs/verificacion_cruzada.md`.
 
 ---
 

@@ -1,0 +1,25 @@
+name: horeca-ai-service
+
+services:
+  api:
+    build: .
+    image: horeca-ai-service/api:0.3
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ENTORNO: ${ENTORNO:-desarrollo}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      HORECA_USAR_API_REAL: ${HORECA_USAR_API_REAL:-false}
+    ports:
+      - "8000:8000"
+
+  interfaz:
+    build: ./interfaz
+    image: horeca-ai-service/interfaz:0.1
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "8080:8000"
+    depends_on:
+      api:
+        condition: service_healthy
