@@ -563,6 +563,38 @@ El registro de revisión del despliegue se encuentra en `docs/verificacion_cruza
 
 ---
 
+## 🔄 7.10. Integración End-to-End, Pruebas Parciales y Registro de Ejecución (U3.4)
+
+En la Unidad 3.4 (Bloques 39, 40 y 41) se desacopló la cadena de consulta HORECA, se añadieron guardias de contrato en frontera, pruebas parciales aisladas y registro verificable de ejecución completa:
+
+1. **Contratos, Cadena Desacoplada y Pruebas Parciales (Bloque 39):**
+   * [`servicio/contratos.py`](servicio/contratos.py): define `ContratoIncumplido`, el esquema estricto `Fragmento` (`extra="forbid"`) y `exigir()` sin exponer datos recibidos.
+   * [`servicio/cadena.py`](servicio/cadena.py): separa `recuperar`, `construir_prompt`, `ModeloSimulado.generar`, `empaquetar` y `ejecutar`; [`servicio/logica.py`](servicio/logica.py) delega en la cadena manteniendo compatibilidad con `HORECA_USAR_API_REAL` y el filtro anti-inyección; [`servicio/errores.py`](servicio/errores.py) registra el detalle seguro de `ContratoIncumplido`.
+   * [`diagnostico.py`](diagnostico.py) y [`docs/diagnosticos.md`](docs/diagnosticos.md): diagnóstico paso a paso sin Docker.
+   * [`tests/parciales/`](tests/parciales/) (`test_recuperar.py`, `test_prompt.py`, `test_modelo.py`, `test_empaquetar.py`, `test_config.py`, `test_pedidos.py`, `test_cadena.py`, `test_contratos.py`): suite aislada sin red ni entorno real, acompañada de [`docs/pruebas_parciales.md`](docs/pruebas_parciales.md), [`verificar_defectos.py`](verificar_defectos.py) y [`verificar_parciales.py`](verificar_parciales.py).
+
+2. **Ejecución End-to-End y Bitácora de Ajustes (Bloque 40):**
+   * [`escenarios.py`](escenarios.py): 14 escenarios HORECA (`E-01`..`E-14`) en 7 categorías (`frecuente`, `variante`, `compuesta`, `fuera de alcance`, `sin mezcla`, `error esperado`, `control`).
+   * [`ejecutar_escenarios.py`](ejecutar_escenarios.py): ejecuta todos los escenarios por la interfaz (`GET /preguntar`) o directo contra la API (`POST /consulta`), con soporte `--dos-veces`.
+   * [`docs/bitacora_ajustes.md`](docs/bitacora_ajustes.md) y [`verificar_ejecucion.py`](verificar_ejecucion.py): bitácora con 4 iteraciones (3 conservadas, 1 descartada) y verificación automática `EJE-1`..`EJE-5`.
+
+3. **Registro de Ejecución Completa (Bloque 41):**
+   * [`registrar_ejecucion.py`](registrar_ejecucion.py): genera la zona automática en [`docs/registro_ejecucion.md`](docs/registro_ejecucion.md) conservando las secciones manuales y rechazando secretos.
+   * [`verificar_registro.py`](verificar_registro.py): valida `REG-1`..`REG-6` (estructura, secciones manuales, commit vigente, cifras coherentes, declaración de respaldos/simulados y ausencia de secretos).
+
+```bash
+.venv/bin/python diagnostico.py
+.venv/bin/python verificar_parciales.py
+.venv/bin/python -m pytest -q
+docker compose up -d --build --wait --wait-timeout 120
+.venv/bin/python ejecutar_escenarios.py --dos-veces
+.venv/bin/python verificar_ejecucion.py
+.venv/bin/python registrar_ejecucion.py
+.venv/bin/python verificar_registro.py
+```
+
+---
+
 ## 🗺️ 8. Progresión de los 3 Gates (Hoja de Ruta)
 
 

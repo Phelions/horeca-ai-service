@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import os
-import re
-import unicodedata
 import uuid
 from typing import Any
 
@@ -16,7 +14,6 @@ from grafo_supervision import (
     nuevo_thread_id,
     resolver,
 )
-from indexar_corpus import CORPUS_HORECA, METADATAS_HORECA
 from logging_rag import (
     RESPUESTA_SIN_CONTEXTO,
     filtrar_documentos_sospechosos,
@@ -24,33 +21,12 @@ from logging_rag import (
     logger,
     trace_id_var,
 )
+from servicio import cadena
+from servicio.contratos import Fragmento, exigir
 
 PEDIDOS_SIMULADOS: dict[str, str] = {
     "PED-1001": "en transito hacia restaurante, despacho en cadena de frio",
     "PED-1002": "entregado y recepcionado en bodega",
-}
-
-_STOPWORDS = {
-    "acciones",
-    "como",
-    "con",
-    "cual",
-    "cuales",
-    "cuando",
-    "del",
-    "donde",
-    "entre",
-    "esta",
-    "para",
-    "pero",
-    "por",
-    "que",
-    "quien",
-    "sobre",
-    "tiene",
-    "tienen",
-    "una",
-    "unos",
 }
 
 _GRAFO_APROBACIONES: Any = None
@@ -65,28 +41,14 @@ def _obtener_grafo_aprobaciones():
     return _GRAFO_APROBACIONES
 
 
-def _normalizar_tokens(texto: str) -> set[str]:
-    sin_tildes = unicodedata.normalize("NFD", texto)
-    limpio = "".join(c for c in sin_tildes if unicodedata.category(c) != "Mn").lower()
-    tokens = set(re.findall(r"[a-z0-9]{3,}", limpio))
-    return tokens - _STOPWORDS
-
-
-def _recuperar_docs(pregunta: str, k: int = 2) -> list[Document]:
-    """Recupera fragmentos del corpus HORECA superando un umbral mínimo de relevancia."""
-    tokens_pregunta = _normalizar_tokens(pregunta)
-    if not tokens_pregunta:
-        return []
-
-    puntuados: list[tuple[int, Document]] = []
-    for texto, meta in zip(CORPUS_HORECA, METADATAS_HORECA):
-        tokens_doc = _normalizar_tokens(texto)
-        coincidencias = len(tokens_pregunta & tokens_doc)
-        if coincidencias >= 2:
-            puntuados.append((coincidencias, Document(page_content=texto, metadata=dict(meta))))
-
-    puntuados.sort(key=lambda par: par[0], reverse=True)
-    return [doc for _, doc in puntuados[:k]]
+def _recuperar_docs(pregunta: str) -> list[Document]:
+    """Recupera fragmentos del corpus HORECA delegando en cadena.recuperar."""
+    fragmentos = cadena.recuperar(pregunta)
+    exigir(list[Fragmento], fragmentos, "recuperar")
+    return [
+        Document(page_content=f["texto"], metadata={"fuente": f["fuente"]})
+        for f in fragmentos
+    ]
 
 
 def responder(pregunta: str) -> tuple[str, list[str], str]:
@@ -125,12 +87,18 @@ def responder(pregunta: str) -> tuple[str, list[str], str]:
             )
             return RESPUESTA_SIN_CONTEXTO, [], trace_id
 
-        fuentes = sorted(
-            {str((d.metadata or {}).get("fuente") or "desconocida") for d in limpios}
-        )
-        principal = limpios[0]
-        fuente_principal = (principal.metadata or {}).get("fuente", fuentes[0])
-        respuesta = f"Según {fuente_principal} [1]: {principal.page_content}"
+        fragmentos = [
+            {
+                "fuente": str((d.metadata or {}).get("fuente") or "desconocida"),
+                "texto": d.page_content,
+            }
+            for d in limpios
+        ]
+        exigir(list[Fragmento], fragmentos, "recuperar")
+        prompt = cadena.construir_prompt(pregunta, fragmentos)
+        texto = cadena.ModeloSimulado().generar(prompt)
+        exigir(str, texto, "generar")
+        respuesta, fuentes = cadena.empaquetar(texto, fragmentos)
         logger.info(
             "consulta_completada",
             extra={
