@@ -1,0 +1,204 @@
+"""Lógica de negocio del servicio HORECA AI Service sin dependencias HTTP (Unidad 3.2)."""
+
+from __future__ import annotations
+
+import os
+import re
+import unicodedata
+import uuid
+from typing import Any
+
+from langchain_core.documents import Document
+
+from grafo_supervision import (
+    construir_grafo_supervision,
+    iniciar_despliegue,
+    nuevo_thread_id,
+    resolver,
+)
+from indexar_corpus import CORPUS_HORECA, METADATAS_HORECA
+from logging_rag import (
+    RESPUESTA_SIN_CONTEXTO,
+    filtrar_documentos_sospechosos,
+    huella,
+    logger,
+    trace_id_var,
+)
+
+PEDIDOS_SIMULADOS: dict[str, str] = {
+    "PED-1001": "en transito hacia restaurante, despacho en cadena de frio",
+    "PED-1002": "entregado y recepcionado en bodega",
+}
+
+_STOPWORDS = {
+    "acciones",
+    "como",
+    "con",
+    "cual",
+    "cuales",
+    "cuando",
+    "del",
+    "donde",
+    "entre",
+    "esta",
+    "para",
+    "pero",
+    "por",
+    "que",
+    "quien",
+    "sobre",
+    "tiene",
+    "tienen",
+    "una",
+    "unos",
+}
+
+_GRAFO_APROBACIONES: Any = None
+_APROBACIONES: dict[str, dict[str, Any]] = {}
+
+
+def _obtener_grafo_aprobaciones():
+    """Inicializa de forma perezosa el grafo LangGraph HITL sin efectos al importar."""
+    global _GRAFO_APROBACIONES
+    if _GRAFO_APROBACIONES is None:
+        _GRAFO_APROBACIONES = construir_grafo_supervision()
+    return _GRAFO_APROBACIONES
+
+
+def _normalizar_tokens(texto: str) -> set[str]:
+    sin_tildes = unicodedata.normalize("NFD", texto)
+    limpio = "".join(c for c in sin_tildes if unicodedata.category(c) != "Mn").lower()
+    tokens = set(re.findall(r"[a-z0-9]{3,}", limpio))
+    return tokens - _STOPWORDS
+
+
+def _recuperar_docs(pregunta: str, k: int = 2) -> list[Document]:
+    """Recupera fragmentos del corpus HORECA superando un umbral mínimo de relevancia."""
+    tokens_pregunta = _normalizar_tokens(pregunta)
+    if not tokens_pregunta:
+        return []
+
+    puntuados: list[tuple[int, Document]] = []
+    for texto, meta in zip(CORPUS_HORECA, METADATAS_HORECA):
+        tokens_doc = _normalizar_tokens(texto)
+        coincidencias = len(tokens_pregunta & tokens_doc)
+        if coincidencias >= 2:
+            puntuados.append((coincidencias, Document(page_content=texto, metadata=dict(meta))))
+
+    puntuados.sort(key=lambda par: par[0], reverse=True)
+    return [doc for _, doc in puntuados[:k]]
+
+
+def responder(pregunta: str) -> tuple[str, list[str], str]:
+    """Atiende una consulta HORECA con filtro anti-inyección, citas y trace_id aislado."""
+    if os.getenv("HORECA_USAR_API_REAL", "").lower() == "true":
+        from servicio_rag import responder_servicio
+
+        res = responder_servicio(pregunta, usar_api_real=True)
+        return res["respuesta"], res["fuentes"], res["trace_id"]
+
+    trace_id = f"trace-{uuid.uuid4().hex[:8]}"
+    token = trace_id_var.set(trace_id)
+    try:
+        logger.info(
+            "consulta_recibida",
+            extra={
+                "datos": {
+                    "evento": "consulta_recibida",
+                    "pregunta_len": len(pregunta),
+                    "pregunta_huella": huella(pregunta),
+                }
+            },
+        )
+        documentos = _recuperar_docs(pregunta)
+        limpios = filtrar_documentos_sospechosos(documentos)
+        if not limpios:
+            logger.warning(
+                "sin_contexto_confiable",
+                extra={
+                    "datos": {
+                        "evento": "sin_contexto_confiable",
+                        "n_recuperados": len(documentos),
+                        "n_descartados": len(documentos),
+                    }
+                },
+            )
+            return RESPUESTA_SIN_CONTEXTO, [], trace_id
+
+        fuentes = sorted(
+            {str((d.metadata or {}).get("fuente") or "desconocida") for d in limpios}
+        )
+        principal = limpios[0]
+        fuente_principal = (principal.metadata or {}).get("fuente", fuentes[0])
+        respuesta = f"Según {fuente_principal} [1]: {principal.page_content}"
+        logger.info(
+            "consulta_completada",
+            extra={
+                "datos": {
+                    "evento": "consulta_completada",
+                    "docs_entrada": len(documentos),
+                    "docs_limpios": len(limpios),
+                }
+            },
+        )
+        return respuesta, fuentes, trace_id
+    finally:
+        trace_id_var.reset(token)
+
+
+def estado_pedido(pedido_id: str) -> str | None:
+    """Devuelve el estado de un pedido simulado o None si no existe."""
+    return PEDIDOS_SIMULADOS.get(pedido_id)
+
+
+def solicitar_aprobacion(
+    orden_id: str,
+    proveedor: str,
+    monto_clp: int,
+) -> dict[str, Any]:
+    """Inicia una compuerta HITL LangGraph para autorizar una orden de compra."""
+    app = _obtener_grafo_aprobaciones()
+    huella_propuesta = huella(f"{orden_id}|{proveedor}|{monto_clp}")
+    parcial, config = iniciar_despliegue(
+        huella_propuesta,
+        app=app,
+        thread_id=nuevo_thread_id(orden_id.lower()),
+    )
+    if "__interrupt__" not in parcial:
+        raise RuntimeError("El grafo de supervision no entro en pausa HITL.")
+
+    registro = {
+        "orden_id": orden_id,
+        "estado": "pendiente_aprobacion",
+        "emitida": False,
+        "huella_propuesta": huella_propuesta,
+        "config": config,
+    }
+    _APROBACIONES[orden_id] = registro
+    return {
+        "orden_id": orden_id,
+        "estado": registro["estado"],
+        "emitida": registro["emitida"],
+        "huella_propuesta": huella_propuesta,
+    }
+
+
+def resolver_aprobacion(orden_id: str, aprobar: bool) -> dict[str, Any] | None:
+    """Resuelve una orden pendiente mediante Command(resume=...) o retorna None si no existe."""
+    registro = _APROBACIONES.get(orden_id)
+    if registro is None:
+        return None
+    if registro["estado"] != "pendiente_aprobacion":
+        raise ValueError(f"La orden {orden_id} ya fue resuelta como {registro['estado']}.")
+
+    app = _obtener_grafo_aprobaciones()
+    resultado = resolver(app, registro["config"], aprobar=aprobar)
+    aprobada = bool(resultado.get("aprobado"))
+    registro["estado"] = "aprobada" if aprobada else "rechazada"
+    registro["emitida"] = aprobada
+    return {
+        "orden_id": orden_id,
+        "estado": registro["estado"],
+        "emitida": registro["emitida"],
+        "huella_propuesta": registro["huella_propuesta"],
+    }

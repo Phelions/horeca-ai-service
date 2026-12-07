@@ -460,6 +460,39 @@ En la Unidad 3.1 se definió el alcance del MVP para el **Módulo 3** sobre el d
 
 ---
 
+## 🚀 7.8. Servicio FastAPI, Validación y Pruebas HTTP (U3.2 - Bloques 35 y 36)
+
+Se expuso el núcleo funcional de **HORECA AI Service** detrás de una API HTTP con **FastAPI** organizada en tres capas y manejo uniforme de errores, verificada tanto desde dentro (`TestClient` / `pytest`) como desde fuera (`httpx2` contra `uvicorn`):
+
+- **Arquitectura modular del servicio (`servicio/`):**
+  - [`servicio/esquemas.py`](servicio/esquemas.py): modelos Pydantic v2 con restricciones (`min_length=3`, `max_length=500`, `str_strip_whitespace=True`, patrones `^OC-\d{4}$` y `^PED-\d{4}$`) y descripciones/ejemplos completos en OpenAPI (`Consulta`, `Respuesta`, `SolicitudAprobacion`, `DecisionAprobacion`, `EstadoAprobacion`, `EstadoPedido`, `CampoInvalido`, `ErrorRespuesta`).
+  - [`servicio/logica.py`](servicio/logica.py): lógica de negocio sin HTTP; conecta de forma perezosa con el corpus HORECA (`CORPUS_HORECA`), el filtro anti-inyección y trazabilidad `trace_id` (`logging_rag.py`) y el grafo LangGraph HITL (`grafo_supervision.py`). Arranca y sirve `/docs` sin requerir clave API ni red (soporta modo real activando `HORECA_USAR_API_REAL=true`).
+  - [`servicio/errores.py`](servicio/errores.py): formato único (`codigo`, `mensaje`, `campos`) para `422` (sin repetir valores crudos de entrada), `404` (`no_encontrado`), `405` (`metodo_no_permitido`) y `500` genérico sin filtrar detalles internos al cliente.
+  - [`servicio/main.py`](servicio/main.py): capa HTTP pura con `GET /salud`, `POST /consulta`, `POST /aprobaciones`, `POST /aprobaciones/{orden_id}` y `GET /pedidos/{pedido_id}`.
+- **Verificación y evidencia HTTP:**
+  - `verificar_fastapi.py` y `verificar_servicio.py`: validan dependencias fijas, documentación automática (`/docs`, `/openapi.json`) y criterios `CA-01`, `CA-02`, `CA-03`, `CA-06`, `CA-07` y `PED-1`.
+  - `casos.py`, `cliente_externo.py`, `registrar_pruebas.py` y [`tests/test_api.py`](tests/test_api.py): tabla de **17 casos** (`6` válidos `V-01`..`V-06` y `11` inválidos `I-01`..`I-11` cubriendo `404`, `405` y `422`), pruebas de OpenAPI, `500` seguro e inyección (`CA-04`).
+  - [`docs/registro_pruebas.md`](docs/registro_pruebas.md): registro generado en vivo contra `uvicorn` con `17 de 17` casos en `PASA`.
+
+```bash
+# 1. Verificar dependencias FastAPI y criterios sobre el servicio
+.venv/bin/python verificar_fastapi.py
+.venv/bin/python verificar_servicio.py
+
+# 2. Arrancar el servidor HTTP local (sin necesitar API key para /docs y modo offline)
+.venv/bin/python -m uvicorn servicio.main:app --reload
+
+# 3. Desde otra terminal: ejecutar cliente externo y generar docs/registro_pruebas.md
+.venv/bin/python cliente_externo.py
+.venv/bin/python registrar_pruebas.py
+
+# 4. Ejecutar pruebas internas de la API y la suite completa
+.venv/bin/python -m pytest tests/test_api.py -v
+.venv/bin/python -m pytest -v
+```
+
+---
+
 ## 🗺️ 8. Progresión de los 3 Gates (Hoja de Ruta)
 
 
