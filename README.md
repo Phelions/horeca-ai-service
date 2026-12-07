@@ -26,7 +26,7 @@ Un cliente de IA robusto, modular y altamente tipado que transforma el texto lib
 
 La miniaplicación sigue el principio de **Responsabilidad Única (SRP)** y separación estricta de capas, permitiendo su reutilización directa en los flujos de orquestación y RAG del **Gate 2**, y su empaquetado en contenedores FastAPI en el **Gate 3**.
 
-![Diagrama de Arquitectura de la Miniaplicación](docs/diagrama_arquitectura.png)
+![Diagrama de Arquitectura de la Miniaplicación](docs/diagrama_arquitectura_gate1.png)
 
 ### Componentes Principales:
 * **`src/main.py`**: Punto de entrada principal ("main") ejecutable de la miniaplicación para demostración y ejecución directa del Gate 1.
@@ -369,8 +369,8 @@ Se completó la instrumentación transversal de seguridad, trazabilidad y gobern
   - Registro inmutable con huella SHA-256 (`huella_prompt`), autoría, fecha, modelo y comparación línea a línea (`diff_prompts`) entre la versión base `v1` (`recuperacion.PROMPT_TEMPLATE`) y `v2` (`PROMPT_HORECA_RAG_V2` endurecido contra inyección).
 - **`grafo_supervision.py` (Bloque 32, Paso 2 — Compuerta HITL de Despliegue)**:
   - Grafo LangGraph (`proponer -> supervisar -> aplicar`) con `InMemorySaver` e `interrupt()` antes de publicar cambios de prompt en producción, validación de estado pendiente en `resolver()`, hilos únicos (`nuevo_thread_id`) y pruebas de aprobación (`Command(resume=True)`) y rechazo (`Command(resume=False)`).
-- **`matriz_riesgos.py` (Bloque 32, Paso 3 — Matriz de Riesgos HORECA)**:
-  - Matriz evaluada (`puntaje_riesgo`, `categoria_riesgo`, `esta_en_el_limite`) con 7 riesgos propios del dominio HORECA B2B, alertas `[AL LIMITE]` en umbrales adyacentes, puntos de supervisión humana explícitos para cada riesgo `ALTO` o `CRITICO` y mitigaciones vinculadas a bloques construidos del proyecto (`Bloque 23`, `25`, `26`, `27`, `28`, `29`, `30`, `31` y `32`).
+- **`matriz_riesgos.py` y [`docs/matriz_riesgos.md`](docs/matriz_riesgos.md) (Bloque 32, Paso 3 — Matriz de Riesgos HORECA)**:
+  - Matriz evaluada (`puntaje_riesgo`, `categoria_riesgo`, `esta_en_el_limite`) y documentada en tabla Markdown con 7 riesgos propios del dominio HORECA B2B (`R-01` a `R-07`), alertas `[AL LIMITE]` en umbrales adyacentes, puntos de supervisión humana explícitos para cada riesgo `ALTO` o `CRITICO` y mitigaciones vinculadas a bloques construidos del proyecto (`Bloque 23`, `25`, `26`, `27`, `28`, `29`, `30`, `31` y `32`).
 - **`test_u27.py`**: Suite `pytest` sin llamadas externas que valida trazabilidad, privacidad en logs, consumo de tokens, filtro anti-inyección, callbacks, diffs de prompts, flujos de aprobación/rechazo LangGraph y criterios de la matriz de riesgos.
 
 ```bash
@@ -428,6 +428,38 @@ git check-ignore .env
 
 ---
 
+## 📐 7.7. Diseño Funcional del Proyecto (U3.1 - Bloques 33 y 34)
+
+En la Unidad 3.1 se definió el alcance del MVP para el **Módulo 3** sobre el dominio B2B de **HORECA AI Service** (perfil **Data / DevOps junior**, datos simulados y presupuesto estimado de `30 h` totales con `6 h` de margen para imprevistos):
+
+- **Documentos de diseño y trazabilidad:**
+  - [`docs/ficha_diseno_funcional.md`](docs/ficha_diseno_funcional.md): Ficha completa con las 5 secciones (problema sin mencionar solución, `7 RF` / `4 RNF` en 3 cajones, arquitectura en 5 decisiones, `11` criterios verificables `CA-01`..`CA-11` y plan por hitos `H1`..`H5`).
+  - [`docs/diagrama_arquitectura.png`](docs/diagrama_arquitectura.png): Diagrama de arquitectura del MVP con los rótulos alineados a la Sección 3 y la frontera del contenedor Docker (el diagrama previo del Gate 1 se conserva en [`docs/diagrama_arquitectura_gate1.png`](docs/diagrama_arquitectura_gate1.png)).
+  - [`docs/revision_alcance.md`](docs/revision_alcance.md): Registro de revisión cruzada/autorrevisión con hallazgos, decisiones y acierto.
+- **Scripts de apoyo y verificación en la raíz:**
+  - `crear_ficha.py`: crea el esqueleto inicial de la ficha sin sobrescribir trabajo previo.
+  - `verificar_ficha.py`: valida las secciones 1 a 3, ausencia de marcas `[COMPLETAR]`, avisos de solución, límites de MVP y existencia del diagrama.
+  - `ficha_datos.py`: extrae requerimientos, cajones, criterios, hitos y horas de la ficha en estructura Python.
+  - `resumen_ficha.py`: imprime el resumen cuantitativo de cobertura y horas planificadas contra el tope disponible.
+  - `verificar_ficha_completa.py`: valida de forma integral las 5 secciones de la ficha y el formato de `docs/revision_alcance.md`.
+  - `presupuesto_alcance.py`: calcula horas reales con factor de novedad (`1.5`), reserva de pruebas/documentación (`30 %`), margen de imprevistos (`20 %`) y recorte por prioridad.
+
+```bash
+# Crear esqueleto inicial (solo la primera vez, si no existe la ficha)
+.venv/bin/python crear_ficha.py
+
+# Validar secciones 1-3, presupuesto, resumen integral y coherencia de las 5 secciones
+.venv/bin/python verificar_ficha.py
+.venv/bin/python presupuesto_alcance.py
+.venv/bin/python resumen_ficha.py
+.venv/bin/python verificar_ficha_completa.py
+
+# Ejecutar pruebas automatizadas de la Unidad 3.1
+.venv/bin/python -m pytest test_u31.py -v
+```
+
+---
+
 ## 🗺️ 8. Progresión de los 3 Gates (Hoja de Ruta)
 
 
@@ -440,6 +472,7 @@ git check-ignore .env
   * Agente B2B con herramientas y compuerta HITL por riesgo (`agente_con_herramientas.py`), decisión cuantitativa de personalización (`decision.py`, `decision_personalizacion.md`).
   * Observabilidad JSON con `trace_id`, filtro anti-inyección multicapa (`logging_rag.py`), versionado SHA-256 (`registro_prompts.py`), supervisión LangGraph (`grafo_supervision.py`), matriz de riesgos (`matriz_riesgos.py`) y servicio unificado (`servicio_rag.py`, `test_gate2.py`).
 * **Gate 3 (Capstone - Módulo 3):**
+  * Plan por hitos `H1`-`H5` y criterios `CA-01`..`CA-11` definidos en [`docs/ficha_diseno_funcional.md`](docs/ficha_diseno_funcional.md).
   * Exposición de endpoints REST mediante **FastAPI**.
   * Empaquetado en contenedor **Docker** reproducible con un solo comando (`docker compose up`).
   * Matrices de pruebas E2E y riesgos de producción.

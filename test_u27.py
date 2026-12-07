@@ -232,3 +232,15 @@ def test_matriz_riesgos_categorias_limites_y_supervision():
     assert len(bloques_citados) >= 2
     assert "Bloque 31" in bloques_citados
     assert "Bloque 23" in bloques_citados
+
+
+def test_documento_matriz_riesgos_markdown_tiene_al_menos_6_filas():
+    from pathlib import Path
+    import re
+
+    ruta = Path("docs/matriz_riesgos.md")
+    assert ruta.exists(), "Debe existir docs/matriz_riesgos.md"
+    contenido = ruta.read_text(encoding="utf-8")
+    filas = re.findall(r"(?m)^\| (R-\d{2}) \|", contenido)
+    assert len(filas) >= 6
+    assert filas == [r["id"] for r in matriz_riesgos.mis_riesgos]
