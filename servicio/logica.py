@@ -21,7 +21,7 @@ from logging_rag import (
     logger,
     trace_id_var,
 )
-from servicio import cadena
+from servicio import cadena, fundamentacion, respaldo, seguridad
 from servicio.contratos import Fragmento, exigir
 
 PEDIDOS_SIMULADOS: dict[str, str] = {
@@ -72,9 +72,39 @@ def responder(pregunta: str) -> tuple[str, list[str], str]:
                 }
             },
         )
+        regla = seguridad.detectar_inyeccion(pregunta)
+        if regla:
+            logger.warning(
+                "pregunta rechazada regla=%s longitud=%d",
+                regla,
+                len(pregunta),
+            )
+            return seguridad.RECHAZO, [], trace_id
+
         documentos = _recuperar_docs(pregunta)
         limpios = filtrar_documentos_sospechosos(documentos)
-        if not limpios:
+        fragmentos = [
+            {
+                "fuente": str((d.metadata or {}).get("fuente") or "desconocida"),
+                "texto": d.page_content,
+            }
+            for d in limpios
+        ]
+        exigir(list[Fragmento], fragmentos, "recuperar")
+        fragmentos = cadena.sin_fragmentos_sospechosos(fragmentos)
+        prompt = cadena.construir_prompt(pregunta, fragmentos)
+        texto = respaldo.elegir_modelo().generar(prompt)
+        exigir(str, texto, "generar")
+        texto = seguridad.limpiar_salida(texto, internos=[cadena.INSTRUCCION])
+        problemas = fundamentacion.problemas_de_respaldo(
+            texto, fragmentos, cadena.SIN_INFORMACION
+        )
+        if problemas:
+            codigos = ",".join(codigo for codigo, _ in problemas)
+            logger.warning("respuesta sin respaldo codigos=%s", codigos)
+            return cadena.SIN_INFORMACION, [], trace_id
+
+        if not fragmentos:
             logger.warning(
                 "sin_contexto_confiable",
                 extra={
@@ -87,17 +117,6 @@ def responder(pregunta: str) -> tuple[str, list[str], str]:
             )
             return RESPUESTA_SIN_CONTEXTO, [], trace_id
 
-        fragmentos = [
-            {
-                "fuente": str((d.metadata or {}).get("fuente") or "desconocida"),
-                "texto": d.page_content,
-            }
-            for d in limpios
-        ]
-        exigir(list[Fragmento], fragmentos, "recuperar")
-        prompt = cadena.construir_prompt(pregunta, fragmentos)
-        texto = cadena.ModeloSimulado().generar(prompt)
-        exigir(str, texto, "generar")
         respuesta, fuentes = cadena.empaquetar(texto, fragmentos)
         logger.info(
             "consulta_completada",

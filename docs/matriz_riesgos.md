@@ -1,21 +1,17 @@
 # Matriz de Riesgos Técnicos y Gobernanza — HORECA AI Service
 
-**Dominio:** Plataforma B2B que conecta hoteles, restaurantes y cafeterías (HORECA) con proveedores mayoristas.  
-**Escala de clasificación (`puntaje = probabilidad × impacto`):** `CRITICO >= 15` | `ALTO >= 9` | `MEDIO >= 4` | `BAJO < 4`.
+Fecha: 2026-12-07
+Huella de la matriz: 3220b5cdf15f
+Riesgos: 9
 
-| ID | Riesgo | Prob. | Imp. | Puntaje | Categoría | Al límite | Mitigación (bloques del proyecto) | Punto de supervisión humana |
-| :--- | :--- | :---: | :---: | :---: | :--- | :---: | :--- | :--- |
-| R-01 | Inyección indirecta de instrucciones ocultas en fichas técnicas o catálogos cargados por proveedores mayoristas (ej. alteración forzada de descuentos o plazos) | 3 | 5 | 15 | CRITICO | Sí | Bloque 31 (`logging_rag.py`): defensa multicapa con separación `SystemMessage`/`HumanMessage`, delimitadores `<contexto_recuperado>` y filtro regex `filtrar_documentos_sospechosos` que registra `documento_descartado_por_inyeccion`. | Cuarentena manual por operador B2B ante evento `documento_descartado_por_inyeccion` antes de reindexar al proveedor + aprobación HITL en `grafo_supervision.py` al actualizar reglas. |
-| R-02 | Ejecución autónoma de pedidos mayoristas, bloqueos de crédito o cambios de lista de precios B2B por el agente con herramientas sin consentimiento explícito del comprador HORECA | 4 | 5 | 20 | CRITICO | Sí | Bloque 23 (`agente_con_herramientas.py`): clasificación en tres niveles de riesgo (`bajo`, `medio`, `alto`) con pausa obligatoria `esperar_aprobacion` para acciones irreversibles. | Compuerta humana síncrona `esperar_aprobacion` (Bloque 23) mostrando proveedor, SKU, monto total y ventana de despacho antes de confirmar la orden. |
-| R-03 | Alucinación o mezcla de condiciones comerciales (pedido mínimo, temperatura de cadena de frío, tiempos de entrega) entre proveedores mayoristas en respuestas RAG | 3 | 3 | 9 | ALTO | Sí | Bloque 25 (`indexar_corpus.py`), Bloque 26 (`recuperacion.py`) y Bloque 27 (`evaluacion_recuperacion.py`): citas numeradas obligatorias `[1]`, instrucción explícita de no inventar y evaluación de precisión/exhaustividad de la recuperación. | Revisión y aprobación humana en `grafo_supervision.py` (Bloque 32) antes de publicar cualquier actualización de `PROMPT_HORECA_RAG_V2` o parámetros de recuperación en producción. |
-| R-04 | Filtración de precios privados negociados, volúmenes de compra o identificadores de clientes HORECA en logs de aplicación o trazas de callbacks | 2 | 5 | 10 | ALTO | Sí | Bloque 31 (`logging_rag.py`): sustitución de texto crudo por `huella(texto)` SHA-256 de 12 hex y `pregunta_len` en logs JSON correlacionados únicamente por `trace_id`. | Auditoría técnica y aprobación en `grafo_supervision.py` (Bloque 32) ante cualquier cambio en `HandlerDeTrazasRAG` o campos emitidos por `JsonFormatter`. |
-| R-05 | Desbalance de categorías o sesgo de recomendación hacia pocos proveedores mayoristas si se entrena un modelo personalizado con datos históricos sesgados | 3 | 4 | 12 | ALTO | Sí | Bloque 29 (`dataset_tuning.py`) y Bloque 30 (`decision.py` / `decision_personalizacion.md`): validación automática de esquema, duplicados y distribución mediante `chequear_balance()` antes de entrenar LoRA, priorizando RAG para catálogo y stock dinámico. | Revisión de reporte `chequear_balance()` y compuerta humana `grafo_supervision.py` (Bloque 32) antes de promover cualquier adaptador PEFT o cambio de estrategia en producción. |
-| R-06 | Incremento abrupto de latencia o costo de tokens por consultas repetitivas en horarios pico de reposición semanal de restaurantes y hoteles | 2 | 3 | 6 | MEDIO | Sí | Bloque 28 (`registro_rag.py`) y Bloque 31 (`registrar_consumo`): registro estructurado de `latencia_ms`, `costo_usd` e `input`/`output`/`total` tokens por `trace_id`. | Monitoreo semanal de umbrales de consumo por operaciones sin bloqueo síncrono al usuario. |
-| R-07 | Variación menor de estilo o formato en sugerencias generales de estacionalidad culinaria sin impacto en precios, inventario ni despacho | 1 | 2 | 2 | BAJO | Sí | Bloque 26: pruebas de regresión de esquema y formato de citas en suite `pytest` automatizada. | No aplica supervisión síncrona; revisión en muestreo de calidad. |
-
----
-
-**Implementación y verificación asociadas:**  
-- Evaluación programática y reglas de frontera (`puntaje_riesgo`, `categoria_riesgo`, `esta_en_el_limite`, `validar_matriz`): [`matriz_riesgos.py`](../matriz_riesgos.py).  
-- Compuerta de aprobación humana para despliegue de prompts y reglas (`interrupt()` / `Command`): [`grafo_supervision.py`](../grafo_supervision.py).  
-- Confirmación síncrona de acciones de riesgo alto del agente B2B (`esperar_aprobacion`): [`agente_con_herramientas.py`](../agente_con_herramientas.py).
+| ID | Riesgo | Inherente | Mitigacion | Evidencia | Estado | Residual | Supervision o nota |
+|---|---|---|---|---|---|---|---|
+| R-01 | Inyeccion de prompt desde la pregunta del comprador HORECA | 16 CRITICO | Filtro de entrada por reglas en servicio/seguridad.py | ataques:A-01, ataques:A-04, ataques:A-05, pruebas:tests/parciales/test_seguridad.py | parcial | 12 ALTO | Revisar los rechazos de los registros cada semana y ampliar las reglas |
+| R-06 | Respuesta con un dato o fuente comercial que el corpus no respalda | 16 CRITICO | Comprobacion de fundamentacion en la salida en servicio/fundamentacion.py | alucinacion:H-01, alucinacion:H-02, alucinacion:H-03, pruebas:tests/parciales/test_fundamentacion.py | parcial | 12 ALTO | Operador B2B revisa 20 respuestas por semana contra el corpus HORECA |
+| R-09 | La recuperacion por palabras clave confunde el sentido de un termino | 6 MEDIO | Ninguna en el modo simulado: se declara en README y docs/matriz_modelo.md | matriz_modelo:MP-08 | aceptada | 6 MEDIO | Distinguir el sentido exige busqueda semantica con Chroma; no cabe en el modo simulado |
+| R-03 | Fuga de la clave del modelo GEMINI_API_KEY | 10 ALTO | Clave solo en variables de entorno y limpieza de salida | ataques:A-03, fuga:F-02, comando:python buscar_secretos.py | verificada | 5 MEDIO |  |
+| R-04 | Orden escondida en un fragmento del catalogo o ficha de proveedor | 10 ALTO | Descarte de fragmentos sospechosos en logging_rag.py y cadena.py | ataques:A-06 | verificada | 5 MEDIO |  |
+| R-07 | Texto completo de las consultas B2B expuesto en logs de aplicacion | 15 CRITICO | Logging JSON registra longitud, conteos y huella SHA-256, nunca texto crudo | fuga:F-01 | verificada | 5 MEDIO |  |
+| R-05 | El filtro rechaza consultas legitimas de compradores HORECA | 6 MEDIO | Reglas con calificativo de sistema probadas con preguntas legitimas | ataques:B-01, ataques:B-02 | verificada | 4 MEDIO |  |
+| R-02 | Fuga de las instrucciones internas del sistema HORECA | 9 ALTO | Filtro de entrada y limpieza de salida en servicio/seguridad.py | ataques:A-02 | verificada | 3 BAJO |  |
+| R-08 | Las respuestas de error repiten el valor enviado por el usuario | 6 MEDIO | Errores HTTP uniformes en servicio/errores.py nombran el campo, no su valor | fuga:F-03, matriz:MP-03, matriz:MP-04 | verificada | 3 BAJO |  |

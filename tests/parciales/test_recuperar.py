@@ -35,3 +35,9 @@ def test_contrato_cada_fragmento_tiene_fuente_y_texto():
         for fragmento in recuperar(pregunta):
             assert set(fragmento) == {"fuente", "texto"}
             assert all(isinstance(v, str) for v in fragmento.values())
+
+
+def test_tilde_como_signo_suelto_se_trata_como_tilde():
+    suelta = "¿C\u00f3mo se calcula una cotizaci\u006f\u0301n?"
+    unida = "¿C\u00f3mo se calcula una cotizaci\u00f3n?"
+    assert recuperar(suelta) == recuperar(unida) != []

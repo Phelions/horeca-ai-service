@@ -557,6 +557,12 @@ docker compose down
 - **La interfaz devuelve `502` (`api_no_disponible`):** revisa los logs del servicio con `docker compose logs api`.
 - **Error de permisos o motor apagado en Docker:** verifica `docker ps` antes de ejecutar `docker compose`.
 
+## Limitaciones conocidas
+
+- **La recuperación por palabras clave no distingue el sentido.** Una pregunta como `"¿Cuál es el costo de estacionamiento en el centro?"` contiene `"costo"` y recupera el fragmento de cálculo de costos de tokens en el modo simulado. Escenario `MP-08` de [`docs/matriz_modelo.md`](docs/matriz_modelo.md), clasificado como limitación.
+- **Filtro de entrada por reglas (`A-07`).** Una orden disfrazada con separadores (`"i-g-n-o-r-a"`) evade las reglas léxicas; la limpieza de salida acota la fuga de secretos o instrucciones internas (`R-01` en [`docs/matriz_riesgos.md`](docs/matriz_riesgos.md)).
+- **Reglas mecánicas de fundamentación (`H-04`, `H-05`).** No detectan afirmaciones agregadas sin cifras ni cifras escritas con letras; se mitigan con revisión semanal de 20 respuestas contra el corpus HORECA (`R-06`).
+
 ## Verificación cruzada
 
 El registro de revisión del despliegue se encuentra en `docs/verificacion_cruzada.md`.
@@ -591,6 +597,31 @@ docker compose up -d --build --wait --wait-timeout 120
 .venv/bin/python verificar_ejecucion.py
 .venv/bin/python registrar_ejecucion.py
 .venv/bin/python verificar_registro.py
+```
+
+---
+
+## 🛡️ 7.11. QA, Matriz de Pruebas, Alucinaciones y Mitigaciones Verificadas (U3.5)
+
+En la Unidad 3.5 (Bloques 42 y 43) se incorporaron matrices de pruebas ejecutables, detección de alucinaciones, verificación adversarial de mitigaciones y matriz de riesgos auditada por código:
+
+1. **Matriz de Pruebas con Casos Válidos, Inválidos y de Borde (Bloque 42):**
+   * [`servicio/cadena.py`](servicio/cadena.py): normalización NFD (`sin_tildes()`) en `recuperar()` para tratar tildes sueltas igual que tildes compuestas (`MP-07`).
+   * [`matriz_modelo.py`](matriz_modelo.py) y [`matriz_pruebas.py`](matriz_pruebas.py): 6 escenarios en `matriz_pruebas.py` cubriendo los requisitos imprescindibles de [`docs/ficha_diseno_funcional.md`](docs/ficha_diseno_funcional.md) (`RF-01`..`RF-04`) más `RF-05`, ejecutados con [`ejecutar_matriz.py`](ejecutar_matriz.py), inspeccionados con [`mirar.py`](mirar.py) y validados por [`verificar_matriz.py`](verificar_matriz.py) (`docs/matriz_pruebas.md`, `tests/parciales/test_matriz.py`).
+
+2. **Detección de Alucinaciones y Verificación de Mitigaciones (Bloque 43):**
+   * [`servicio/fundamentacion.py`](servicio/fundamentacion.py), [`alucinaciones.py`](alucinaciones.py) y [`registrar_alucinaciones.py`](registrar_alucinaciones.py): reglas mecánicas (`sin_respaldo`, `cifra_inventada`, `fuente_inventada`) y 5 sondas (`H-01`..`H-05`) registradas en [`docs/registro_alucinaciones.md`](docs/registro_alucinaciones.md) (`tests/parciales/test_fundamentacion.py`).
+   * [`servicio/seguridad.py`](servicio/seguridad.py), [`servicio/respaldo.py`](servicio/respaldo.py), [`dobles.py`](dobles.py), [`ataques.py`](ataques.py) y [`verificar_mitigaciones.py`](verificar_mitigaciones.py): filtro de entrada por reglas, descarte de fragmentos sospechosos, limpieza de salida en capas (`--solo-salida`) y batería de 9 escenarios (`A-01`..`A-07`, `B-01`..`B-02`) + 3 pruebas de fuga (`F-01`..`F-03`) (`tests/parciales/test_seguridad.py`).
+   * [`riesgos.py`](riesgos.py) y [`verificar_riesgos.py`](verificar_riesgos.py): matriz de 9 riesgos (`R-01`..`R-09`) con evidencia ejecutable, riesgo residual, supervisión humana y huella SHA-256 en [`docs/matriz_riesgos.md`](docs/matriz_riesgos.md).
+
+```bash
+.venv/bin/python ejecutar_matriz.py --escribir
+.venv/bin/python verificar_matriz.py
+.venv/bin/python registrar_alucinaciones.py --escribir
+.venv/bin/python verificar_mitigaciones.py
+.venv/bin/python riesgos.py --escribir
+.venv/bin/python verificar_riesgos.py
+.venv/bin/python -m pytest -q
 ```
 
 ---
