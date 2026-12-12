@@ -227,9 +227,16 @@ def documento() -> str:
         f"Direccion base: {BASE}",
         "",
     ]
-    for ruta, metodos in spec["paths"].items():
-        for metodo, op in metodos.items():
-            lineas += seccion_operacion(cliente, spec, metodo, ruta, op)
+    with con_entorno(
+        {
+            "GEMINI_API_KEY": None,
+            "HORECA_USAR_API_REAL": "false",
+            "ENTORNO": "desarrollo",
+        }
+    ):
+        for ruta, metodos in spec["paths"].items():
+            for metodo, op in metodos.items():
+                lineas += seccion_operacion(cliente, spec, metodo, ruta, op)
     lineas += seccion_errores(spec)
     return "\n".join(lineas)
 
