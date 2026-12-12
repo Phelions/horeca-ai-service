@@ -1,10 +1,12 @@
 # 🍳 HORECA AI Service — Procesamiento Inteligente de Pedidos Gastronómicos
 
-[![Python Version](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
-[![Status](https://img.shields.io/badge/Gate%201-Habilitaci%C3%B3n%20T%C3%A9cnica%20Aprobada-success.svg)]()
+[![Python Version](https://img.shields.io/badge/python-3.14-blue.svg)](https://www.python.org/)
+[![Status](https://img.shields.io/badge/Gate%203-Capstone%20Aprobado%20(100%2F100)-success.svg)](docs/gate3.md)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)]()
 
 > **Solución de Inteligencia Artificial Generativa para la digitalización, extracción estructurada de insumos y auditoría de costos en compras mayoristas para el sector HORECA (Hoteles, Restaurantes y Cafeterías).**
+
+**Acceso rápido (Gate 3 / operación actual):** [Requisitos](#requisitos) · [Instalación](#instalación-para-desarrollo) · [Configuración](#configuración) · [Cómo arrancar](#cómo-arrancar) · [Pruebas](#pruebas) · [Decisiones técnicas](#decisiones-técnicas) · [Limitaciones conocidas](#limitaciones-conocidas) · [Estructura](#estructura-del-repositorio) · [Informe Gate 3 (`docs/gate3.md`)](docs/gate3.md)
 
 ---
 
@@ -55,29 +57,30 @@ La miniaplicación sigue el principio de **Responsabilidad Única (SRP)** y sepa
 ## ⚡ 3. Instalación Rápida y Entorno Reproducible
 
 ### Prerrequisitos:
-* **Python 3.10+** instalado y accesible en consola.
+* **Python 3.14** (misma versión que usa `Dockerfile`) instalado y accesible en consola.
 * **Git** configurado.
-* Una API Key válida de **Google Gemini API** (Google AI Studio).
+* Una API Key válida de **Google Gemini API** (Google AI Studio) solo para el modo real.
+* Para despliegue con contenedores, ver la sección [Cómo arrancar](#cómo-arrancar).
 
 ### Paso 1: Clonar e Inicializar el Entorno Virtual
 ```bash
 # Clonar el repositorio
-git clone <URL_DE_TU_REPOSITORIO>
+git clone https://github.com/Phelions/horeca-ai-service.git
 cd horeca-ai-service
 
 # Crear entorno virtual aislado
-python3 -m venv venv
+python3 -m venv .venv
 
 # Activar entorno virtual
 # En Linux / macOS:
-source venv/bin/activate
+source .venv/bin/activate
 # En Windows (PowerShell):
-.\venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 ```
 
 ### Paso 2: Instalar Dependencias Fijadas
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 ```
 
 ### Paso 3: Configurar Secretos y Variables de Entorno
@@ -173,7 +176,7 @@ y 2 bidones de lavaloza concentrado. Ah y si tiene palta hass, mándeme 1 caja. 
   * ✅ Maneja resiliencia ante contingencias externas (caídas de red, cuotas 429 y credenciales 401).
   * ✅ Audita el consumo exacto de tokens y calcula el costo operacional en USD en vivo según tarifas de Gemini 3.8 Flash.
 * **Qué NO hace la miniaplicación (Delimitación para Gates 2 y 3):**
-  * ❌ No implementa autenticación de usuarios finales ni sesiones HTTP (reservado para API REST en **Gate 3**).
+  * ❌ No implementa autenticación de usuarios finales ni sesiones HTTP (fuera del alcance del MVP; el **Gate 3** expone la API REST FastAPI para demostración sin autenticación de usuario final).
   * ❌ No realiza búsqueda semántica contra bases vectoriales locales ni emparejamiento con catálogos (reservado para ChromaDB y RAG en **Gate 2**).
   * ❌ No persiste datos en bases relacionales SQL ni emite órdenes de pago financiero directo.
   * ❌ Requiere conectividad a internet para autenticarse contra el endpoint oficial de Google Gemini API.
@@ -728,11 +731,12 @@ En la Unidad 3.7 (Bloque S2) se consolidó el cierre end-to-end del proyecto con
   * Indexación persistente e incremental con ChromaDB (`indexar_corpus.py`), recuperación citada (`recuperacion.py`), métricas de recuperación (`evaluacion_recuperacion.py`) y latencia/costo (`registro_rag.py`).
   * Agente B2B con herramientas y compuerta HITL por riesgo (`agente_con_herramientas.py`), decisión cuantitativa de personalización (`decision.py`, `docs/decision_personalizacion.md`).
   * Observabilidad JSON con `trace_id`, filtro anti-inyección multicapa (`logging_rag.py`), versionado SHA-256 (`registro_prompts.py`), supervisión LangGraph (`grafo_supervision.py`), matriz de riesgos (`matriz_riesgos.py`) y servicio unificado (`servicio_rag.py`, `tests/test_gate2.py`).
-* **Gate 3 (Capstone - Módulo 3):**
+* **Gate 3 (Capstone — Completado / Aprobado 100/100):**
   * Plan por hitos `H1`-`H5` y criterios `CA-01`..`CA-11` definidos en [`docs/ficha_diseno_funcional.md`](docs/ficha_diseno_funcional.md).
-  * Exposición de endpoints REST mediante **FastAPI**.
+  * Exposición de endpoints REST mediante **FastAPI** y referencia generada en [`docs/api.md`](docs/api.md).
   * Empaquetado en contenedor **Docker** reproducible con un solo comando (`docker compose up`).
-  * Matrices de pruebas E2E y riesgos de producción.
+  * Matrices de pruebas E2E, riesgos residuales, decisiones ([`docs/decisiones.md`](docs/decisiones.md)) y limitaciones ([`docs/limitaciones.md`](docs/limitaciones.md)).
+  * Defensa técnica ([`docs/defensa.md`](docs/defensa.md)), respaldo de demo ([`docs/demo_respaldo.md`](docs/demo_respaldo.md)) e informe final aprobado con Docker ([`docs/gate3.md`](docs/gate3.md)).
 
 ---
 
