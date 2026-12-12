@@ -1,11 +1,13 @@
 """Capa HTTP FastAPI de HORECA AI Service: endpoints tipados y documentación OpenAPI."""
 
+import os
 from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Path
+from fastapi.responses import JSONResponse
 
 from servicio import config, logica
-from servicio.errores import registrar
+from servicio.errores import error, registrar
 from servicio.esquemas import (
     Consulta,
     DecisionAprobacion,
@@ -26,7 +28,14 @@ app = FastAPI(
 )
 registrar(app)
 
+ERRORES_SALUD = {
+    503: {"model": ErrorRespuesta, "description": "El modelo no esta disponible."},
+}
 ERRORES_VALIDACION = {
+    422: {"model": ErrorRespuesta, "description": "Entrada invalida."},
+    503: {"model": ErrorRespuesta, "description": "El modelo no esta disponible."},
+}
+ERRORES_APROBACIONES = {
     422: {"model": ErrorRespuesta, "description": "Entrada invalida."},
 }
 ERRORES_RECURSO = {
@@ -35,10 +44,26 @@ ERRORES_RECURSO = {
 }
 
 
-@app.get("/salud", tags=["sistema"], summary="Comprobar el servicio")
+@app.get(
+    "/salud",
+    tags=["sistema"],
+    summary="Comprobar el servicio",
+    responses=ERRORES_SALUD,
+)
 def salud():
     """Verifica estado del servicio, entorno y disponibilidad de clave sin exponer secretos."""
+    usar_real = os.environ.get("HORECA_USAR_API_REAL", "").lower() == "true"
     modelo = "configurado" if config.modelo_configurado() else "sin clave"
+    if usar_real and not config.modelo_configurado():
+        return JSONResponse(
+            status_code=503,
+            content={
+                "estado": "error",
+                "entorno": config.entorno(),
+                "modelo": modelo,
+                "motivo": "falta GEMINI_API_KEY",
+            },
+        )
     return {
         "estado": "ok",
         "entorno": config.entorno(),
@@ -55,6 +80,12 @@ def salud():
 )
 def consultar(consulta: Consulta):
     """Recibe una pregunta HORECA y devuelve respuesta grounded, fuentes y trace_id."""
+    if os.environ.get("HORECA_USAR_API_REAL", "").lower() == "true" and not config.modelo_configurado():
+        return error(
+            503,
+            "modelo_no_disponible",
+            "Falta GEMINI_API_KEY para usar el modelo real.",
+        )
     texto, fuentes, trace_id = logica.responder(consulta.pregunta)
     return Respuesta(respuesta=texto, fuentes=fuentes, trace_id=trace_id)
 
@@ -64,7 +95,7 @@ def consultar(consulta: Consulta):
     response_model=EstadoAprobacion,
     tags=["aprobaciones"],
     summary="Solicitar aprobación humana para emitir orden de compra",
-    responses=ERRORES_VALIDACION,
+    responses=ERRORES_APROBACIONES,
 )
 def crear_aprobacion(solicitud: SolicitudAprobacion):
     """Registra una orden de compra en espera hasta recibir aprobación explícita."""

@@ -133,15 +133,15 @@ RIESGOS = [
     },
     {
         "id": "R-09",
-        "riesgo": "La recuperacion por palabras clave confunde el sentido de un termino",
+        "riesgo": "La recuperacion por palabras clave confunde el sentido o no halla sinonimos",
         "probabilidad": 3,
         "impacto": 2,
-        "mitigacion": "Ninguna en el modo simulado: se declara en README y docs/matriz_modelo.md",
+        "mitigacion": "Ninguna en el modo simulado: se declara en README y docs/limitaciones.md",
         "evidencia": ["matriz_modelo:MP-08"],
         "estado": "aceptada",
         "residual": {"probabilidad": 3, "impacto": 2},
-        "limites": ["MP-08"],
-        "nota": "Distinguir el sentido exige busqueda semantica con Chroma; no cabe en el modo simulado",
+        "limites": ["MP-08", "T-05", "T-06"],
+        "nota": "Distinguir el sentido y entender sinonimos exige busqueda semantica con Chroma; no cabe en el modo simulado",
     },
 ]
 

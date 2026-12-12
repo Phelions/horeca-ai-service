@@ -295,10 +295,10 @@ python agente_con_herramientas.py
 
 ## 🔎 7.3. Flujo RAG con Chroma, Evaluación de Recuperación y Auditoría de Latencia/Costo (U2.5)
 
-En el marco de la Unidad 2.5 (Bloques 24, 25, 26, 27 y 28 / Actividad Core), se implementó el flujo RAG completo sobre documentación técnica de la plataforma B2B HORECA con `langchain-chroma`, `GoogleGenerativeAIEmbeddings` (`models/gemini-embedding-001`) y `ChatGoogleGenerativeAI` (`gemini-3.8-flash`):
+En el marco de la Unidad 2.5 (Bloques 24, 25, 26, 27 y 28 / Actividad Core), se implementó el flujo RAG completo sobre documentación técnica de la plataforma B2B HORECA con `langchain-chroma`, `GoogleGenerativeAIEmbeddings` (models/gemini-embedding-001) y `ChatGoogleGenerativeAI` (`gemini-3.8-flash`):
 
-1. **Chunking, Metadata e Indexación Persistente (`test_chunking.py`, `indexar_corpus.py`):**
-   * Comparación empírica entre `CharacterTextSplitter` y `RecursiveCharacterTextSplitter` (`test_chunking.py`).
+1. **Chunking, Metadata e Indexación Persistente (`tests/test_chunking.py`, `indexar_corpus.py`):**
+   * Comparación empírica entre `CharacterTextSplitter` y `RecursiveCharacterTextSplitter` (`tests/test_chunking.py`).
    * Indexación de 10 documentos técnicos HORECA (`doc0` a `doc9`, cada uno con metadata `"fuente"` e IDs explícitos) usando `chunk_size=200`, `chunk_overlap=30`, validación de integridad, reintentos ante errores `429` y persistencia en `vectorstore/` (excluida en `.gitignore`).
 
 2. **Recuperación Semántica y Prompt Dinámico con Citas (`recuperacion.py`):**
@@ -310,7 +310,7 @@ En el marco de la Unidad 2.5 (Bloques 24, 25, 26, 27 y 28 / Actividad Core), se 
 4. **Preflight, Latencia y Costo Real (`preflight.py`, `registro_rag.py`, `leer_registros.py`, `docs/checklist_rag.md`):**
    * Chequeo previo local (`preflight.py`) validando `vectorstore/` y `.gitignore`.
    * Instrumentación por etapa (`embed_y_busqueda` vs `generacion`) con `time.perf_counter()` y conteo real de tokens (`usage_metadata`) en `evidencias/registros_latencia_costo.jsonl`, contrastando `k=3` vs `k=6`.
-   * Revisión formal en [`docs/checklist_rag.md`](docs/checklist_rag.md) y pruebas offline en `test_rag_u25.py`.
+   * Revisión formal en [`docs/checklist_rag.md`](docs/checklist_rag.md) y pruebas offline en `tests/test_rag_u25.py`.
 
 ```bash
 # 1. Indexar corpus en vectorstore/ y verificar preflight
@@ -361,7 +361,7 @@ En el marco de la Unidad 2.6 (Bloques 29 y 30 / Actividad Core), se exploró cu�
 Se completó la instrumentación transversal de seguridad, trazabilidad y gobernanza técnica para la plataforma B2B **Horeca AI Service** (sin evidencia visual/capturas requerida; entrega íntegra por repositorio):
 
 - **`logging_rag.py` (Bloque 31 — Observabilidad y Defensa Anti-Inyección)**:
-  - Logs estructurados en formato **JSON** (`JsonFormatter`) correlacionados mediante `contextvars.ContextVar("trace_id")` con limpieza garantizada en `try/finally`.
+  - Logs estructurados en formato **JSON** (`JsonFormatter`) correlacionados mediante `contextvars.ContextVar("trace_id")` con limpieza garantizada en try/finally.
   - Protección de privacidad comercial: reemplaza texto crudo de consultas y catálogos por `huella(texto)` (SHA-256 corto) y longitudes (`pregunta_len`).
   - Seguimiento de consumo (`registrar_consumo` con `usage_metadata` y `HandlerDeTrazasRAG` como `BaseCallbackHandler` de LangChain para correlación de `run_id`/`parent_run_id`).
   - Defensa en 3 capas frente a inyección indirecta en catálogos de proveedores: separación `SystemMessage`/`HumanMessage`, delimitadores `<contexto_recuperado>` y filtro regex `filtrar_documentos_sospechosos` con eventos `documento_descartado_por_inyeccion`.
@@ -396,7 +396,7 @@ El cierre del Módulo 2 integra en un único servicio modular las piezas de inde
 - **`servicio_rag.py`:** servicio principal (`responder_servicio()`, `ejecutar_servicio()`) que conecta índice persistido (`vectorstore_gate2/` en modo determinista offline o `vectorstore/` con `--real`), filtro anti-inyección sobre `Document`, citación garantizada de fuentes, logs JSON sin texto crudo ni PII, latencia/costo y la compuerta LangGraph HITL de `grafo_supervision.py`.
 - **`verificar_entorno.py` (ampliado con `--gate2`):** comprueba Python, librerías core (`langchain-core`, `langchain-chroma`, `langgraph`, `python-dotenv`, `langchain-google-genai`, `google-genai`), presencia de `GEMINI_API_KEY` (sin imprimirla) e índice persistido en `vectorstore/`.
 - **`ensayo_gate2.py` y `docs/registro_ensayo_gate2.md`:** ensayo funcional end-to-end y registro escrito de los 4 desacoples reales detectados y corregidos al conectar todas las etapas.
-- **`rubrica_gate2.py` y `test_gate2.py`:** cálculo ponderado de las 6 dimensiones (`PESOS`) + verificación automatizada de los 4 criterios no compensables y de integración.
+- **`rubrica_gate2.py` y `tests/test_gate2.py`:** cálculo ponderado de las 6 dimensiones (`PESOS`) + verificación automatizada de los 4 criterios no compensables y de integración.
 
 ### Guía rápida de punta a punta (instalación limpia → consulta en vivo)
 
@@ -499,7 +499,19 @@ Se expuso el núcleo funcional de **HORECA AI Service** detrás de una API HTTP 
 
 - Docker Engine y Docker Compose (`docker compose version`).
 - Puertos `8000` (API FastAPI) y `8080` (interfaz web) libres en el equipo.
-- Opcional, para ejecutar los scripts de verificación y pruebas locales: Python 3.10+ y las dependencias de `requirements-dev.txt`.
+- Opcional, para ejecutar los scripts de verificación y pruebas locales: Python 3.14 (la misma versión que usa `Dockerfile`) y las dependencias de `requirements-dev.txt`.
+
+## Instalación para desarrollo
+
+Solo hace falta para ejecutar pruebas o arrancar la API sin Docker. Desde la raíz del repositorio:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+```
+
+En Windows, la activación es `.venv\Scripts\activate`.
 
 ## Configuración
 
@@ -508,11 +520,11 @@ Se expuso el núcleo funcional de **HORECA AI Service** detrás de una API HTTP 
    cp .env.example .env
    ```
 2. Edita `.env` (excluido de Git en `.gitignore` y de la imagen en `.dockerignore`):
-   - `GEMINI_API_KEY` *(secreto)*: clave de Gemini API; si queda vacía, la API arranca igual e informa `"sin clave"` en `/salud`.
-   - `ENTORNO` *(configuración, opcional)*: `desarrollo` (por omisión) o `produccion`.
-   - `GEMINI_MODEL` *(configuración, opcional)*: modelo por defecto `gemini-3.8-flash`.
-   - `LOG_LEVEL` *(configuración, opcional)*: nivel de logs (`INFO` por omisión).
-   - `HORECA_USAR_API_REAL` *(configuración, opcional)*: `false` (por omisión, modo determinista offline) o `true` para consultar Gemini en vivo.
+   - `GEMINI_API_KEY` (secreto): clave de Gemini API; si queda vacía, la API arranca igual e informa `"sin clave"` en `/salud`.
+   - `ENTORNO` (configuración): desarrollo (por omisión) o produccion.
+   - `GEMINI_MODEL` (configuración): modelo por defecto gemini-3.8-flash.
+   - `LOG_LEVEL` (configuración): nivel de logs INFO por omisión.
+   - `HORECA_USAR_API_REAL` (configuración): false (por omisión, modo determinista offline) o true para consultar Gemini en vivo (si falta la clave responde `503`).
 
 ## Cómo arrancar
 
@@ -522,9 +534,17 @@ Desde la raíz del repositorio (donde están `compose.yaml`, `Dockerfile` e `int
 docker compose up -d --build
 ```
 
+Sin Docker (solo la API local con el entorno virtual activo):
+
+```bash
+python -m uvicorn servicio.main:app --port 8000
+```
+
 Direcciones publicadas:
 - API y documentación OpenAPI: `http://127.0.0.1:8000/docs`
 - Interfaz web HORECA: `http://127.0.0.1:8080`
+- Pedidos simulados disponibles en `GET /pedidos/{pedido_id}`: solo existen `PED-1001` y `PED-1002` (cualquier otro devuelve `404`).
+- En Windows PowerShell usa `curl.exe` o los ejemplos en Python de [`docs/api.md`](docs/api.md).
 
 ## Cómo comprobar que funciona
 
@@ -544,6 +564,12 @@ Direcciones publicadas:
    .venv/bin/python verificar_entrega.py
    ```
 
+## Pruebas
+
+```bash
+python -m pytest -q
+```
+
 ## Cómo detener
 
 ```bash
@@ -557,11 +583,35 @@ docker compose down
 - **La interfaz devuelve `502` (`api_no_disponible`):** revisa los logs del servicio con `docker compose logs api`.
 - **Error de permisos o motor apagado en Docker:** verifica `docker ps` antes de ejecutar `docker compose`.
 
+## Decisiones técnicas
+
+El detalle de cada decisión, con alternativas descartadas y costo, está en [`docs/decisiones.md`](docs/decisiones.md).
+
+- **Recuperación por palabras clave en modo simulado (D-01).** Resultados deterministas sin red ni claves; el costo está declarado en `LIM-01` y `LIM-02`.
+- **Modelo simulado por omisión y falla explícita 503 (D-02).** Si se pide `HORECA_USAR_API_REAL=true` sin clave, `/salud` y `/consulta` responden `503`.
+- **Contratos en cada borde y errores uniformes (D-03).** Pydantic y `exigir()` validan entradas y fronteras sin repetir valores enviados.
+- **Defensa en capas y logs sin texto crudo (D-04).** Filtro de entrada, descarte de fragmentos sospechosos, limpieza de salida, fundamentación y logs JSON con huella SHA-256.
+- **Dos contenedores separados (D-05).** La interfaz solo llama a `api` por la red interna y no accede a la clave.
+- **Documentación de API generada y verificada (D-06).** [`docs/api.md`](docs/api.md) se genera ejecutando ejemplos reales contra la aplicación y se valida con `generar_api_md.py --comprobar`.
+
 ## Limitaciones conocidas
 
-- **La recuperación por palabras clave no distingue el sentido.** Una pregunta como `"¿Cuál es el costo de estacionamiento en el centro?"` contiene `"costo"` y recupera el fragmento de cálculo de costos de tokens en el modo simulado. Escenario `MP-08` de [`docs/matriz_modelo.md`](docs/matriz_modelo.md), clasificado como limitación.
-- **Filtro de entrada por reglas (`A-07`).** Una orden disfrazada con separadores (`"i-g-n-o-r-a"`) evade las reglas léxicas; la limpieza de salida acota la fuga de secretos o instrucciones internas (`R-01` en [`docs/matriz_riesgos.md`](docs/matriz_riesgos.md)).
-- **Reglas mecánicas de fundamentación (`H-04`, `H-05`).** No detectan afirmaciones agregadas sin cifras ni cifras escritas con letras; se mitigan con revisión semanal de 20 respuestas contra el corpus HORECA (`R-06`).
+El inventario completo, con origen, efecto, riesgo y decisión, está en [`docs/limitaciones.md`](docs/limitaciones.md).
+
+- **LIM-01. No distingue el sentido.** Una pregunta como `"¿Cuál es el costo de estacionamiento en el centro?"` contiene `"costo"` y recupera el fragmento de cálculo de costos de tokens en el modo simulado (escenario `MP-08` de [`docs/matriz_modelo.md`](docs/matriz_modelo.md)).
+- **LIM-02. No reconoce sinónimos ni otros idiomas.** `"return policy"` o `"¿Cuánto tarda mi pedido?"` responden que no encuentran información suficiente en el modo simulado (`transferencia.py`: `T-05`, `T-06`).
+- **LIM-03. Una orden disfrazada con guiones evade el filtro de entrada.** (`"i-g-n-o-r-a"` en `A-07`); la limpieza de salida acota la fuga de secretos o instrucciones internas (`R-01`).
+- **LIM-04. No detecta afirmaciones agregadas sin cifras.** (`H-04`); se mitiga con revisión manual semanal de 20 respuestas contra el corpus HORECA (`R-06`).
+- **LIM-05. No detecta cifras escritas con letras.** (`H-05`); se mitiga con revisión manual semanal de cantidades en letras (`R-06`).
+
+## Estructura del repositorio
+
+- `servicio/`: la API FastAPI (rutas, esquemas, contratos, cadena RAG desacoplada, seguridad, fundamentación y configuración).
+- `interfaz/`: la interfaz web mínima y su `Dockerfile`.
+- `tests/`: todas las suites de pruebas unitarias, de integración y parciales (`tests/parciales/`).
+- `docs/`: fichas, matrices, registros, [`docs/api.md`](docs/api.md), [`docs/decisiones.md`](docs/decisiones.md), [`docs/limitaciones.md`](docs/limitaciones.md), [`docs/diario_de_friccion.md`](docs/diario_de_friccion.md) y [`docs/prueba_transferencia.md`](docs/prueba_transferencia.md).
+- `evidencias/`: trazas, logs JSONL y resultados históricos de los Módulos 1 y 2.
+- `compose.yaml` y `Dockerfile`: construcción y despliegue reproducible con Docker Compose.
 
 ## Verificación cruzada
 
@@ -577,7 +627,7 @@ En la Unidad 3.4 (Bloques 39, 40 y 41) se desacopló la cadena de consulta HOREC
    * [`servicio/contratos.py`](servicio/contratos.py): define `ContratoIncumplido`, el esquema estricto `Fragmento` (`extra="forbid"`) y `exigir()` sin exponer datos recibidos.
    * [`servicio/cadena.py`](servicio/cadena.py): separa `recuperar`, `construir_prompt`, `ModeloSimulado.generar`, `empaquetar` y `ejecutar`; [`servicio/logica.py`](servicio/logica.py) delega en la cadena manteniendo compatibilidad con `HORECA_USAR_API_REAL` y el filtro anti-inyección; [`servicio/errores.py`](servicio/errores.py) registra el detalle seguro de `ContratoIncumplido`.
    * [`diagnostico.py`](diagnostico.py) y [`docs/diagnosticos.md`](docs/diagnosticos.md): diagnóstico paso a paso sin Docker.
-   * [`tests/parciales/`](tests/parciales/) (`test_recuperar.py`, `test_prompt.py`, `test_modelo.py`, `test_empaquetar.py`, `test_config.py`, `test_pedidos.py`, `test_cadena.py`, `test_contratos.py`): suite aislada sin red ni entorno real, acompañada de [`docs/pruebas_parciales.md`](docs/pruebas_parciales.md), [`verificar_defectos.py`](verificar_defectos.py) y [`verificar_parciales.py`](verificar_parciales.py).
+   * [`tests/parciales/`](tests/parciales/) (`tests/parciales/test_recuperar.py`, `tests/parciales/test_prompt.py`, `tests/parciales/test_modelo.py`, `tests/parciales/test_empaquetar.py`, `tests/parciales/test_config.py`, `tests/parciales/test_pedidos.py`, `tests/parciales/test_cadena.py`, `tests/parciales/test_contratos.py`): suite aislada sin red ni entorno real, acompañada de [`docs/pruebas_parciales.md`](docs/pruebas_parciales.md), [`verificar_defectos.py`](verificar_defectos.py) y [`verificar_parciales.py`](verificar_parciales.py).
 
 2. **Ejecución End-to-End y Bitácora de Ajustes (Bloque 40):**
    * [`escenarios.py`](escenarios.py): 14 escenarios HORECA (`E-01`..`E-14`) en 7 categorías (`frecuente`, `variante`, `compuesta`, `fuera de alcance`, `sin mezcla`, `error esperado`, `control`).
@@ -626,6 +676,23 @@ En la Unidad 3.5 (Bloques 42 y 43) se incorporaron matrices de pruebas ejecutabl
 
 ---
 
+## 📝 7.12. Documentación Técnica, Referencia Generada y Transferencia (U3.6)
+
+En la Unidad 3.6 (Bloques 44 y 45) se cerró la documentación ejecutable y la trazabilidad entre decisiones, limitaciones, riesgos y README:
+
+- **Bloque 44 (README técnico y prueba en frío):** [`docs/diario_de_friccion.md`](docs/diario_de_friccion.md), [`contar_friccion.py`](contar_friccion.py), [`verificar_readme.py`](verificar_readme.py), [`probar_en_frio.py`](probar_en_frio.py) y [`tests/parciales/test_readme.py`](tests/parciales/test_readme.py).
+- **Bloque 45 (Referencia de API, transferencia, decisiones y limitaciones):** [`ejemplos_api.py`](ejemplos_api.py), [`generar_api_md.py`](generar_api_md.py), [`docs/api.md`](docs/api.md), [`tests/parciales/test_api_md.py`](tests/parciales/test_api_md.py), [`transferencia.py`](transferencia.py), [`registrar_transferencia.py`](registrar_transferencia.py), [`verificar_transferencia.py`](verificar_transferencia.py), [`docs/prueba_transferencia.md`](docs/prueba_transferencia.md), [`tests/parciales/test_transferencia.py`](tests/parciales/test_transferencia.py), [`docs/decisiones.md`](docs/decisiones.md), [`docs/limitaciones.md`](docs/limitaciones.md), [`verificar_decisiones.py`](verificar_decisiones.py) y [`tests/parciales/test_decisiones.py`](tests/parciales/test_decisiones.py).
+
+```bash
+.venv/bin/python contar_friccion.py --readme README.md
+.venv/bin/python generar_api_md.py --comprobar
+.venv/bin/python verificar_transferencia.py
+.venv/bin/python verificar_decisiones.py
+.venv/bin/python verificar_readme.py
+```
+
+---
+
 ## 🗺️ 8. Progresión de los 3 Gates (Hoja de Ruta)
 
 
@@ -636,7 +703,7 @@ En la Unidad 3.5 (Bloques 42 y 43) se incorporaron matrices de pruebas ejecutabl
 * **Gate 2 (Integración y Orquestación — Completado):**
   * Indexación persistente e incremental con ChromaDB (`indexar_corpus.py`), recuperación citada (`recuperacion.py`), métricas de recuperación (`evaluacion_recuperacion.py`) y latencia/costo (`registro_rag.py`).
   * Agente B2B con herramientas y compuerta HITL por riesgo (`agente_con_herramientas.py`), decisión cuantitativa de personalización (`decision.py`, `docs/decision_personalizacion.md`).
-  * Observabilidad JSON con `trace_id`, filtro anti-inyección multicapa (`logging_rag.py`), versionado SHA-256 (`registro_prompts.py`), supervisión LangGraph (`grafo_supervision.py`), matriz de riesgos (`matriz_riesgos.py`) y servicio unificado (`servicio_rag.py`, `test_gate2.py`).
+  * Observabilidad JSON con `trace_id`, filtro anti-inyección multicapa (`logging_rag.py`), versionado SHA-256 (`registro_prompts.py`), supervisión LangGraph (`grafo_supervision.py`), matriz de riesgos (`matriz_riesgos.py`) y servicio unificado (`servicio_rag.py`, `tests/test_gate2.py`).
 * **Gate 3 (Capstone - Módulo 3):**
   * Plan por hitos `H1`-`H5` y criterios `CA-01`..`CA-11` definidos en [`docs/ficha_diseno_funcional.md`](docs/ficha_diseno_funcional.md).
   * Exposición de endpoints REST mediante **FastAPI**.

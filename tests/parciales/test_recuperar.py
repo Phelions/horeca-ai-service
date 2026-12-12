@@ -41,3 +41,9 @@ def test_tilde_como_signo_suelto_se_trata_como_tilde():
     suelta = "¿C\u00f3mo se calcula una cotizaci\u006f\u0301n?"
     unida = "¿C\u00f3mo se calcula una cotizaci\u00f3n?"
     assert recuperar(suelta) == recuperar(unida) != []
+
+
+def test_limitacion_lim_02_otro_idioma_y_sinonimos():
+    """Documenta lo que no hace: ver LIM-02 en docs/limitaciones.md."""
+    assert recuperar("return policy") == []
+    assert recuperar("Cuanto tarda mi pedido?") == []

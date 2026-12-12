@@ -67,9 +67,9 @@ from src.consumo_api import (
 # 1. PRUEBAS DE VALIDACIÓN TEMPRANA (Evitar llamadas inútiles y caras)
 # ==============================================================================
 
-def test_order_parser_valida_texto_vacio():
+def test_order_parser_valida_texto_vacio(monkeypatch):
     """Valida que un texto vacío o de puros espacios lance ValueError de inmediato."""
-    os.environ["GEMINI_API_KEY"] = "fake_test_key"
+    monkeypatch.setenv("GEMINI_API_KEY", "fake_test_key")
     parser = OrderParser(model_name="gemini-3.8-flash")
     
     with pytest.raises(ValueError, match="no puede estar vacío"):
@@ -79,9 +79,9 @@ def test_order_parser_valida_texto_vacio():
         parser.parsear_texto("   \n\t  ")
 
 
-def test_order_parser_valida_tipo_invalido():
+def test_order_parser_valida_tipo_invalido(monkeypatch):
     """Valida que si alguien pasa un número o dato no-texto, lance ValueError."""
-    os.environ["GEMINI_API_KEY"] = "fake_test_key"
+    monkeypatch.setenv("GEMINI_API_KEY", "fake_test_key")
     parser = OrderParser(model_name="gemini-3.8-flash")
 
     with pytest.raises(ValueError, match="debe ser texto"):
