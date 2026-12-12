@@ -237,21 +237,21 @@ Como parte de la evolución hacia arquitecturas generativas modulares y resilien
      * `plantilla_simplificacion`: Reformulación a lenguaje directo sin jerga.
      * `plantilla_formato`: Estructuración final en viñetas markdown.
    * `StrOutputParser` e intermediarios funcionales para evitar fuga de metadatos o descalces de tipos.
-   * Ejecución desacoplada e inyección de modelos (`test_cadena_tres_pasos.py`).
+   * Ejecución desacoplada e inyección de modelos (`tests/test_cadena_tres_pasos.py`).
 
 2. **Enrutamiento Condicional según la Entrada (`enrutamiento.py` / Bloque 19):**
    * Clasificador temprano normalizado (`strip().lower()`) para discriminar intenciones (`queja`, `sugerencia`, `pregunta`).
    * `RunnablePassthrough.assign(categoria=...)` que conserva intacto el payload de entrada.
-   * Bifurcación condicional mediante `RunnableBranch` con ruta de respaldo por defecto ante clasificaciones no contempladas (`test_enrutamiento.py`).
+   * Bifurcación condicional mediante `RunnableBranch` con ruta de respaldo por defecto ante clasificaciones no contempladas (`tests/test_enrutamiento.py`).
 
 3. **Flujo Orquestado End-to-End y Resiliencia (`orquestacion.py` / Bloque 20):**
    * Integración directa al dominio HORECA: pedidos gastronómicos, reclamos de facturas y consultas de precios.
-   * Manejo granular de contingencias mediante `.with_fallbacks([paso_respaldo])` para que una caída de API o timeout en un paso intermedio no tumbe la transacción (`test_orquestacion.py`).
+   * Manejo granular de contingencias mediante `.with_fallbacks([paso_respaldo])` para que una caída de API o timeout en un paso intermedio no tumbe la transacción (`tests/test_orquestacion.py`).
    * Documentación formal del checklist de diseño en [`docs/checklist_orquestacion.md`](docs/checklist_orquestacion.md).
 
 ```bash
 # Ejecutar la suite completa de orquestación LCEL
-pytest test_cadena_tres_pasos.py test_enrutamiento.py test_orquestacion.py -v
+pytest tests/test_cadena_tres_pasos.py tests/test_enrutamiento.py tests/test_orquestacion.py -v
 ```
 
 ---
@@ -268,7 +268,7 @@ En el marco de la Unidad 2.4 (Bloques 21, 22 y 23 / Actividad Core), se diseñó
 2. **Control de Autonomía Humana (Human-In-The-Loop / HITL):**
    * Función `esperar_aprobacion(mensaje, tiempo_limite_segundos=300)` sobre `sys.stdin` con `select.select()`, implementando política de falla segura (*fail-closed*) ante timeouts o rechazos.
    * Invocación exclusiva dentro de las herramientas de riesgo alto (`grep -n "esperar_aprobacion(" agente_con_herramientas.py` coincide únicamente con su definición y las 2 herramientas de alto riesgo).
-   * Persistencia de autorizaciones en `registro_aprobaciones.jsonl` mediante `registrar_aprobacion`.
+   * Persistencia de autorizaciones en `evidencias/registro_aprobaciones.jsonl` mediante `registrar_aprobacion`.
 
 3. **Memoria Conversacional Multiturno Aislada:**
    * `RunnableWithMessageHistory` con `InMemoryChatMessageHistory` indexada por `session_id`, evitando fuga de contexto entre negocios compradores o usuarios distintos.
@@ -279,13 +279,13 @@ En el marco de la Unidad 2.4 (Bloques 21, 22 y 23 / Actividad Core), se diseñó
      4. `MessagesPlaceholder("agent_scratchpad")`
 
 4. **Auditoría Forense de Trazas y Detección de Anomalías:**
-   * Volcado atómico en UTF-8 JSON Lines de cada acción y observación en `trazas_agente.jsonl` mediante `registrar_traza`.
+   * Volcado atómico en UTF-8 JSON Lines de cada acción y observación en `evidencias/trazas_agente.jsonl` mediante `registrar_traza`.
    * Analizador automatizado `marcar_repeticiones_sospechosas` para identificar bucles infinitos o invocaciones consecutivas anómalas (`herramientas[i] == herramientas[i - 1]`).
    * Documento oficial de límites de autonomía en [`docs/limites_autonomia_agente.md`](docs/limites_autonomia_agente.md).
 
 ```bash
 # Ejecutar la suite completa del agente con herramientas y autonomía
-pytest test_agente_con_herramientas.py -v
+pytest tests/test_agente_con_herramientas.py -v
 
 # Ejecución interactiva del agente para generar trazas reales en vivo
 python agente_con_herramientas.py
@@ -304,12 +304,12 @@ En el marco de la Unidad 2.5 (Bloques 24, 25, 26, 27 y 28 / Actividad Core), se 
 2. **Recuperación Semántica y Prompt Dinámico con Citas (`recuperacion.py`):**
    * Reconexión al índice Chroma persistido mediante `cargar_vectorstore()`, formateo numerado `[N]` del contexto recuperado y mapa `citas` (`{1: fuente, ...}`), instruyendo explícitamente a citar fuentes o admitir insuficiencia de contexto.
 
-3. **Evaluación Cuantitativa de Recuperación (`evaluacion_recuperacion.py`, `resultados_evaluacion.txt`):**
+3. **Evaluación Cuantitativa de Recuperación (`evaluacion_recuperacion.py`, `evidencias/resultados_evaluacion.txt`):**
    * Evaluación con `precision_at_k`, `recall_at_k` y `f1` sobre 10 preguntas etiquetadas (`K=3`), logrando promedio real `precision: 0.333` y `recall: 1.000`.
 
 4. **Preflight, Latencia y Costo Real (`preflight.py`, `registro_rag.py`, `leer_registros.py`, `docs/checklist_rag.md`):**
    * Chequeo previo local (`preflight.py`) validando `vectorstore/` y `.gitignore`.
-   * Instrumentación por etapa (`embed_y_busqueda` vs `generacion`) con `time.perf_counter()` y conteo real de tokens (`usage_metadata`) en `registros_latencia_costo.jsonl`, contrastando `k=3` vs `k=6`.
+   * Instrumentación por etapa (`embed_y_busqueda` vs `generacion`) con `time.perf_counter()` y conteo real de tokens (`usage_metadata`) en `evidencias/registros_latencia_costo.jsonl`, contrastando `k=3` vs `k=6`.
    * Revisión formal en [`docs/checklist_rag.md`](docs/checklist_rag.md) y pruebas offline en `test_rag_u25.py`.
 
 ```bash
@@ -326,7 +326,7 @@ En el marco de la Unidad 2.5 (Bloques 24, 25, 26, 27 y 28 / Actividad Core), se 
 .venv/bin/python leer_registros.py
 
 # 4. Ejecutar pruebas automatizadas offline de U2.5
-.venv/bin/pytest test_chunking.py test_rag_u25.py -v
+.venv/bin/pytest tests/test_chunking.py tests/test_rag_u25.py -v
 ```
 
 ---
@@ -341,8 +341,8 @@ En el marco de la Unidad 2.6 (Bloques 29 y 30 / Actividad Core), se exploró cu�
 2. **Laboratorio guiado de dataset PEFT (`dataset_tuning.py` / Bloque 29):**
    * Dataset propio del dominio B2B HORECA con **12 ejemplos** balanceados en 4 categorías (`pedido_compra`, `reclamo_despacho`, `consulta_catalogo`, `ajuste_o_cancelacion`, 3 ejemplos c/u) hacia salida JSON fija (`categoria`, `prioridad`), junto con `chequear_balance`, `validar_dataset`, `construir_configuracion_peft` y `esperar_a_que_termine`.
 
-3. **Evaluación cuantitativa y documento de decisión (`decision.py`, `decision_personalizacion.md` / Bloque 30 Core):**
-   * Aplica `recomendar_estrategia` con soporte de empates, análisis de sensibilidad y cálculo de costo humano de etiquetado (`estimar_costo_de_etiquetar`), fundamentando en [`decision_personalizacion.md`](decision_personalizacion.md) la elección de **RAG** (`5` puntos frente a `1` de PEFT y `0` de fine-tuning completo) como estrategia principal y dejando trazados los requisitos cuantificados para producción y un futuro complemento PEFT.
+3. **Evaluación cuantitativa y documento de decisión (`decision.py`, `docs/decision_personalizacion.md` / Bloque 30 Core):**
+   * Aplica `recomendar_estrategia` con soporte de empates, análisis de sensibilidad y cálculo de costo humano de etiquetado (`estimar_costo_de_etiquetar`), fundamentando en [`docs/decision_personalizacion.md`](docs/decision_personalizacion.md) la elección de **RAG** (`5` puntos frente a `1` de PEFT y `0` de fine-tuning completo) como estrategia principal y dejando trazados los requisitos cuantificados para producción y un futuro complemento PEFT.
 
 ```bash
 # Verificar entorno SDK, validar dataset y correr análisis de decisión
@@ -351,7 +351,7 @@ En el marco de la Unidad 2.6 (Bloques 29 y 30 / Actividad Core), se exploró cu�
 .venv/bin/python decision.py
 
 # Ejecutar pruebas automatizadas de la Unidad 2.6
-.venv/bin/pytest test_u26.py -v
+.venv/bin/pytest tests/test_u26.py -v
 ```
 
 ---
@@ -371,7 +371,7 @@ Se completó la instrumentación transversal de seguridad, trazabilidad y gobern
   - Grafo LangGraph (`proponer -> supervisar -> aplicar`) con `InMemorySaver` e `interrupt()` antes de publicar cambios de prompt en producción, validación de estado pendiente en `resolver()`, hilos únicos (`nuevo_thread_id`) y pruebas de aprobación (`Command(resume=True)`) y rechazo (`Command(resume=False)`).
 - **`matriz_riesgos.py` y [`docs/matriz_riesgos.md`](docs/matriz_riesgos.md) (Bloque 32, Paso 3 — Matriz de Riesgos HORECA)**:
   - Matriz evaluada (`puntaje_riesgo`, `categoria_riesgo`, `esta_en_el_limite`) y documentada en tabla Markdown con 7 riesgos propios del dominio HORECA B2B (`R-01` a `R-07`), alertas `[AL LIMITE]` en umbrales adyacentes, puntos de supervisión humana explícitos para cada riesgo `ALTO` o `CRITICO` y mitigaciones vinculadas a bloques construidos del proyecto (`Bloque 23`, `25`, `26`, `27`, `28`, `29`, `30`, `31` y `32`).
-- **`test_u27.py`**: Suite `pytest` sin llamadas externas que valida trazabilidad, privacidad en logs, consumo de tokens, filtro anti-inyección, callbacks, diffs de prompts, flujos de aprobación/rechazo LangGraph y criterios de la matriz de riesgos.
+- **`tests/test_u27.py`**: Suite `pytest` sin llamadas externas que valida trazabilidad, privacidad en logs, consumo de tokens, filtro anti-inyección, callbacks, diffs de prompts, flujos de aprobación/rechazo LangGraph y criterios de la matriz de riesgos.
 
 ```bash
 # Ejecutar scripts de demostración y validación de Unidad 2.7
@@ -381,7 +381,7 @@ Se completó la instrumentación transversal de seguridad, trazabilidad y gobern
 .venv/bin/python matriz_riesgos.py
 
 # Ejecutar pruebas automatizadas de la Unidad 2.7
-.venv/bin/pytest test_u27.py -v
+.venv/bin/pytest tests/test_u27.py -v
 ```
 
 ---
@@ -417,7 +417,7 @@ git check-ignore .env
 .venv/bin/python servicio_rag.py --real
 
 # 5. Ejecutar pruebas no compensables Gate 2 y suite completa del repositorio
-.venv/bin/python -m pytest test_gate2.py -v
+.venv/bin/python -m pytest tests/test_gate2.py -v
 .venv/bin/python -m pytest -v
 ```
 
@@ -455,7 +455,7 @@ En la Unidad 3.1 se definió el alcance del MVP para el **Módulo 3** sobre el d
 .venv/bin/python verificar_ficha_completa.py
 
 # Ejecutar pruebas automatizadas de la Unidad 3.1
-.venv/bin/python -m pytest test_u31.py -v
+.venv/bin/python -m pytest tests/test_u31.py -v
 ```
 
 ---
@@ -635,7 +635,7 @@ En la Unidad 3.5 (Bloques 42 y 43) se incorporaron matrices de pruebas ejecutabl
   * Manejo de excepciones, auditoría de costos en USD, banco de prompts validado y tests unitarios.
 * **Gate 2 (Integración y Orquestación — Completado):**
   * Indexación persistente e incremental con ChromaDB (`indexar_corpus.py`), recuperación citada (`recuperacion.py`), métricas de recuperación (`evaluacion_recuperacion.py`) y latencia/costo (`registro_rag.py`).
-  * Agente B2B con herramientas y compuerta HITL por riesgo (`agente_con_herramientas.py`), decisión cuantitativa de personalización (`decision.py`, `decision_personalizacion.md`).
+  * Agente B2B con herramientas y compuerta HITL por riesgo (`agente_con_herramientas.py`), decisión cuantitativa de personalización (`decision.py`, `docs/decision_personalizacion.md`).
   * Observabilidad JSON con `trace_id`, filtro anti-inyección multicapa (`logging_rag.py`), versionado SHA-256 (`registro_prompts.py`), supervisión LangGraph (`grafo_supervision.py`), matriz de riesgos (`matriz_riesgos.py`) y servicio unificado (`servicio_rag.py`, `test_gate2.py`).
 * **Gate 3 (Capstone - Módulo 3):**
   * Plan por hitos `H1`-`H5` y criterios `CA-01`..`CA-11` definidos en [`docs/ficha_diseno_funcional.md`](docs/ficha_diseno_funcional.md).

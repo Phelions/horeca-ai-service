@@ -502,7 +502,7 @@ def test_grep_esperar_aprobacion_coincide_unicamente_con_definicion_y_riesgo_alt
     coincide únicamente con la definición de la función y las llamadas en riesgo alto.
     """
     ruta_modulo = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "agente_con_herramientas.py"
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "agente_con_herramientas.py"
     )
     with open(ruta_modulo, "r", encoding="utf-8") as f:
         lineas = f.readlines()
@@ -994,7 +994,7 @@ def test_documento_limites_autonomia_estructura_exacta_4_secciones():
     de segundo nivel (##) requeridas por la Unidad 2.4 y describa los 3 patrones y guía fuera de sandbox.
     """
     ruta_doc = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "docs", "limites_autonomia_agente.md"
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "limites_autonomia_agente.md"
     )
     assert os.path.exists(ruta_doc), f"No existe el documento en {ruta_doc}"
 

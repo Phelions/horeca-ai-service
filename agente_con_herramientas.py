@@ -41,8 +41,8 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 
 load_dotenv(override=True)
 
-ARCHIVO_TRAZAS_DEFECTO: str = "trazas_agente.jsonl"
-ARCHIVO_APROBACIONES_DEFECTO: str = "registro_aprobaciones.jsonl"
+ARCHIVO_TRAZAS_DEFECTO: str = "evidencias/trazas_agente.jsonl"
+ARCHIVO_APROBACIONES_DEFECTO: str = "evidencias/registro_aprobaciones.jsonl"
 
 # Variable de contexto para preservar el session_id actual durante la ejecución de herramientas
 sesion_actual: ContextVar[str] = ContextVar("sesion_actual", default="sesion_predeterminada")

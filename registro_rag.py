@@ -21,7 +21,7 @@ from indexar_corpus import COLLECTION_NAME, PERSIST_DIRECTORY, cargar_vectorstor
 from recuperacion import PROMPT_TEMPLATE, formatear_contexto
 
 
-REGISTRO_LATENCIA_COSTO_ARCHIVO: str = "registros_latencia_costo.jsonl"
+REGISTRO_LATENCIA_COSTO_ARCHIVO: str = "evidencias/registros_latencia_costo.jsonl"
 
 
 @contextmanager

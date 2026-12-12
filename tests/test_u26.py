@@ -147,7 +147,7 @@ def test_generar_esqueleto_y_documento_final_4_secciones():
     assert "**Empate entre: Fine-tuning completo, PEFT**" in esqueleto_empate
 
     ruta_doc = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "decision_personalizacion.md"
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "decision_personalizacion.md"
     )
     assert os.path.exists(ruta_doc)
     contenido = open(ruta_doc, encoding="utf-8").read()

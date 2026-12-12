@@ -102,9 +102,9 @@ revision_manual = [
 
 
 def exportar_revision_json():
-    with open("revision_manual.json", "w", encoding="utf-8") as archivo:
+    with open("evidencias/revision_manual.json", "w", encoding="utf-8") as archivo:
         json.dump(revision_manual, archivo, indent=2, ensure_ascii=False)
-    print("Archivo 'revision_manual.json' exportado exitosamente con los 10 casos calificados.")
+    print("Archivo 'evidencias/revision_manual.json' exportado exitosamente con los 10 casos calificados.")
 
 
 if __name__ == "__main__":

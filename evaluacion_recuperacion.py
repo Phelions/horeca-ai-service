@@ -114,7 +114,7 @@ def guardar_resultados_evaluacion(
     resultados: List[Dict[str, Any]],
     precision_promedio: float,
     recall_promedio: float,
-    ruta_archivo: str = "resultados_evaluacion.txt",
+    ruta_archivo: str = "evidencias/resultados_evaluacion.txt",
     k: int = K,
     chunk_size: int = 200,
     chunk_overlap: int = 30,
@@ -151,4 +151,4 @@ if __name__ == "__main__":
     print(f"\npromedio -> precision: {p_prom:.3f}  recall: {r_prom:.3f}")
 
     guardar_resultados_evaluacion(resultados_corrida, p_prom, r_prom)
-    print("Resultados guardados en resultados_evaluacion.txt")
+    print("Resultados guardados en evidencias/resultados_evaluacion.txt")

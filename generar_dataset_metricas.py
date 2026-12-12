@@ -150,7 +150,7 @@ def generar_dataset():
         print(f"[{i:02d}/20] F1: {metricas['f1']:.3f} | {caso['consulta'][:50]}...")
 
     # Guardar archivo JSON oficial
-    with open("resultados_metricas.json", "w", encoding="utf-8") as f:
+    with open("evidencias/resultados_metricas.json", "w", encoding="utf-8") as f:
         json.dump(resultados, f, indent=2, ensure_ascii=False)
 
     resumen = resumir_metricas(resultados)
@@ -160,7 +160,7 @@ def generar_dataset():
     print(f"Cobertura Promedio : {resumen['cobertura_promedio']:.2%}")
     print(f"F1 Promedio        : {resumen['f1_promedio']:.2%}")
     print("=" * 60)
-    print("Archivo 'resultados_metricas.json' generado con éxito.")
+    print("Archivo 'evidencias/resultados_metricas.json' generado con éxito.")
 
 
 if __name__ == "__main__":

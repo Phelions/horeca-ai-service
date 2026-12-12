@@ -9,7 +9,7 @@ import json
 from typing import List
 
 
-def resumir_registros(ruta_archivo: str = "registros_latencia_costo.jsonl") -> List[str]:
+def resumir_registros(ruta_archivo: str = "evidencias/registros_latencia_costo.jsonl") -> List[str]:
     """Lee el archivo JSONL de latencia/costo y devuelve líneas formateadas de resumen."""
     lineas_resumen: List[str] = []
     with open(ruta_archivo, encoding="utf-8") as archivo:
