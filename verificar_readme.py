@@ -27,7 +27,7 @@ SECCIONES = {
     "problemas": "Problemas frecuentes",
 }
 MODULOS = {"pytest", "venv", "uvicorn"}
-PERMITIDAS = {".env", ".venv"}
+PERMITIDAS = {".env", ".venv", "vectorstore/", "vectorstore_gate2/"}
 EXTENSIONES = (".py", ".md", ".yaml", ".txt", ".png")
 
 
