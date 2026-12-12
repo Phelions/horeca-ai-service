@@ -570,6 +570,12 @@ Direcciones publicadas:
 python -m pytest -q
 ```
 
+Comandos de defensa técnica, demo y verificación integral del Gate 3:
+
+- **Medir el guion de la defensa:** `python medir_guion.py`
+- **Ensayar la demo en vivo (7 pasos):** `python ensayo_demo.py` (con `--respaldo` regenera `docs/demo_respaldo.md`, con `--comprobar` verifica que esté al día)
+- **Evaluar la rúbrica del Gate 3:** `python verificar_gate3.py` (con `--con-docker --escribir` incluye contenedores y escribe `docs/gate3.md`)
+
 ## Cómo detener
 
 ```bash
@@ -609,9 +615,10 @@ El inventario completo, con origen, efecto, riesgo y decisión, está en [`docs/
 - `servicio/`: la API FastAPI (rutas, esquemas, contratos, cadena RAG desacoplada, seguridad, fundamentación y configuración).
 - `interfaz/`: la interfaz web mínima y su `Dockerfile`.
 - `tests/`: todas las suites de pruebas unitarias, de integración y parciales (`tests/parciales/`).
-- `docs/`: fichas, matrices, registros, [`docs/api.md`](docs/api.md), [`docs/decisiones.md`](docs/decisiones.md), [`docs/limitaciones.md`](docs/limitaciones.md), [`docs/diario_de_friccion.md`](docs/diario_de_friccion.md) y [`docs/prueba_transferencia.md`](docs/prueba_transferencia.md).
+- `docs/`: fichas, matrices, registros, [`docs/api.md`](docs/api.md), [`docs/decisiones.md`](docs/decisiones.md), [`docs/limitaciones.md`](docs/limitaciones.md), [`docs/diario_de_friccion.md`](docs/diario_de_friccion.md), [`docs/prueba_transferencia.md`](docs/prueba_transferencia.md), [`docs/defensa.md`](docs/defensa.md), [`docs/demo_respaldo.md`](docs/demo_respaldo.md) y [`docs/gate3.md`](docs/gate3.md).
 - `evidencias/`: trazas, logs JSONL y resultados históricos de los Módulos 1 y 2.
 - `compose.yaml` y `Dockerfile`: construcción y despliegue reproducible con Docker Compose.
+- Scripts de defensa y cierre Gate 3: [`medir_guion.py`](medir_guion.py), [`ensayo_demo.py`](ensayo_demo.py), [`rubrica_gate3.py`](rubrica_gate3.py) y [`verificar_gate3.py`](verificar_gate3.py).
 
 ## Verificación cruzada
 
@@ -689,6 +696,23 @@ En la Unidad 3.6 (Bloques 44 y 45) se cerró la documentación ejecutable y la t
 .venv/bin/python verificar_transferencia.py
 .venv/bin/python verificar_decisiones.py
 .venv/bin/python verificar_readme.py
+```
+
+---
+
+## 🏆 7.13. Gate 3 / Capstone — Defensa Técnica, Demo en Vivo y Verificador Integral (U3.7)
+
+En la Unidad 3.7 (Bloque S2) se consolidó el cierre end-to-end del proyecto con el guion medible de la defensa, el ensayo automatizado de la demostración y la rúbrica ejecutable del Gate 3:
+
+- **Guion de la defensa (8 min):** [`docs/defensa.md`](docs/defensa.md), [`medir_guion.py`](medir_guion.py) y [`tests/parciales/test_guion.py`](tests/parciales/test_guion.py).
+- **Demo en vivo y respaldo (plan B):** [`ensayo_demo.py`](ensayo_demo.py), [`docs/demo_respaldo.md`](docs/demo_respaldo.md) y [`tests/parciales/test_ensayo_demo.py`](tests/parciales/test_ensayo_demo.py).
+- **Rúbrica y verificador del Gate 3:** [`rubrica_gate3.py`](rubrica_gate3.py), [`verificar_gate3.py`](verificar_gate3.py), [`docs/gate3.md`](docs/gate3.md) y [`tests/parciales/test_gate3.py`](tests/parciales/test_gate3.py).
+
+```bash
+.venv/bin/python medir_guion.py
+.venv/bin/python ensayo_demo.py --respaldo
+.venv/bin/python ensayo_demo.py --comprobar
+.venv/bin/python verificar_gate3.py --con-docker --escribir
 ```
 
 ---
