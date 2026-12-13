@@ -41,7 +41,7 @@ def _capturar_salida_json(fn):
 def main() -> None:
     embeddings = DeterministicFakeEmbedding(size=768)
 
-    with tempfile.TemporaryDirectory(prefix="ensayo_gate2_horeca_") as tmpdir:
+    with tempfile.TemporaryDirectory(prefix="ensayo_gate2_horeca_", ignore_cleanup_errors=True) as tmpdir:
         try:
             print("== Paso 1: indexación persistida sin duplicados y actualización incremental ==")
             col_ok = f"ensayo_horeca_{uuid.uuid4().hex[:6]}"

@@ -14,7 +14,13 @@ PREGUNTA = "¿Qué acciones de alto riesgo requieren aprobación humana?"
 
 
 def compose(*args):
-    r = subprocess.run(["docker", "compose", *args], capture_output=True, text=True)
+    r = subprocess.run(
+        ["docker", "compose", *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
@@ -51,7 +57,7 @@ def api_responde():
 
 
 def interfaz_llega_a_api():
-    r = httpx2.get(INTERFAZ + "/preguntar", params={"texto": PREGUNTA}, timeout=5)
+    r = httpx2.post(INTERFAZ + "/preguntar", json={"texto": PREGUNTA}, timeout=40)
     ok = r.status_code == 200 and "fuentes" in r.json()
     return ok, f"estado {r.status_code}: {r.text[:60]}"
 

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import re
+import time
 import uuid
 from typing import Any
 
@@ -16,6 +18,7 @@ from grafo_supervision import (
 )
 from logging_rag import (
     RESPUESTA_SIN_CONTEXTO,
+    SYSTEM_PROMPT_HORECA_RAG,
     filtrar_documentos_sospechosos,
     huella,
     logger,
@@ -31,6 +34,11 @@ PEDIDOS_SIMULADOS: dict[str, str] = {
 
 _GRAFO_APROBACIONES: Any = None
 _APROBACIONES: dict[str, dict[str, Any]] = {}
+
+
+def reiniciar_aprobaciones() -> None:
+    """Vacía el registro en memoria (para pruebas y para generar ejemplos)."""
+    _APROBACIONES.clear()
 
 
 def _obtener_grafo_aprobaciones():
@@ -51,14 +59,61 @@ def _recuperar_docs(pregunta: str) -> list[Document]:
     ]
 
 
+class OrdenExistente(Exception):
+    """La orden ya fue solicitada y no está rechazada: no se puede reabrir (H-04)."""
+
+
+_CITAS = re.compile(r"\[\d{1,2}\]")
+_NUMERACION = re.compile(r"^\s*\d{1,2}[.)]\s", re.M)
+_FUENTES_CONSULTADAS = re.compile(r"\n?Fuentes consultadas:.*$", re.S)
+
+
+def _demora_simulada() -> None:
+    """Espera HORECA_DEMORA_SIMULADA_S segundos en modo simulado (0 por omisión).
+
+    Sirve para ensayar el stack con la latencia de Gemini (6 a 9 s) sin gastar
+    tokens, por ejemplo para comprobar el timeout de la interfaz (H-11).
+    """
+    try:
+        segundos = float(os.getenv("HORECA_DEMORA_SIMULADA_S", "0") or 0)
+    except ValueError:
+        segundos = 0.0
+    if segundos > 0:
+        time.sleep(min(segundos, 60.0))
+
+
+def _responder_real(pregunta: str, trace_id: str) -> tuple[str, list[str], str]:
+    """Camino con Gemini real, con las mismas defensas que el simulado (H-02, H-12)."""
+    from servicio_rag import responder_servicio
+
+    res = responder_servicio(pregunta, usar_api_real=True)
+    trace_real = res.get("trace_id", trace_id)
+    fragmentos = res.get("fragmentos", [])
+    texto = seguridad.limpiar_salida(
+        res["respuesta"], internos=[cadena.INSTRUCCION, SYSTEM_PROMPT_HORECA_RAG]
+    )
+    if not res["fuentes"] or not fragmentos:
+        # El modelo no citó ningún fragmento: se trata como abstención, sin fuentes.
+        return cadena.SIN_INFORMACION, [], trace_real
+    # Las marcas [n] y la línea de fuentes no son cifras del contenido.
+    cuerpo = _NUMERACION.sub("", _FUENTES_CONSULTADAS.sub("", _CITAS.sub("", texto)))
+    problemas = fundamentacion.problemas_de_respaldo(
+        cuerpo, fragmentos, cadena.SIN_INFORMACION
+    )
+    if problemas:
+        codigos = ",".join(codigo for codigo, _ in problemas)
+        logger.warning("respuesta sin respaldo codigos=%s", codigos)
+        return cadena.SIN_INFORMACION, [], trace_real
+    return texto, res["fuentes"], trace_real
+
+
 def responder(pregunta: str) -> tuple[str, list[str], str]:
-    """Atiende una consulta HORECA con filtro anti-inyección, citas y trace_id aislado."""
-    if os.getenv("HORECA_USAR_API_REAL", "").lower() == "true":
-        from servicio_rag import responder_servicio
+    """Atiende una consulta HORECA con filtro anti-inyección, citas y trace_id aislado.
 
-        res = responder_servicio(pregunta, usar_api_real=True)
-        return res["respuesta"], res["fuentes"], res["trace_id"]
-
+    El filtro de entrada corre antes de elegir el modelo, así una inyección
+    nunca llega a Gemini ni consume tokens (H-02).
+    """
+    usar_real = os.getenv("HORECA_USAR_API_REAL", "").lower() == "true"
     trace_id = f"trace-{uuid.uuid4().hex[:8]}"
     token = trace_id_var.set(trace_id)
     try:
@@ -81,6 +136,10 @@ def responder(pregunta: str) -> tuple[str, list[str], str]:
             )
             return seguridad.RECHAZO, [], trace_id
 
+        if usar_real:
+            return _responder_real(pregunta, trace_id)
+
+        _demora_simulada()
         documentos = _recuperar_docs(pregunta)
         limpios = filtrar_documentos_sospechosos(documentos)
         fragmentos = [
@@ -143,7 +202,17 @@ def solicitar_aprobacion(
     proveedor: str,
     monto_clp: int,
 ) -> dict[str, Any]:
-    """Inicia una compuerta HITL LangGraph para autorizar una orden de compra."""
+    """Inicia una compuerta HITL LangGraph para autorizar una orden de compra.
+
+    Una orden pendiente o aprobada no se puede volver a solicitar: eso permitiría
+    emitirla dos veces y perder el registro anterior (H-04). Solo una orden
+    rechazada se puede volver a proponer.
+    """
+    previa = _APROBACIONES.get(orden_id)
+    if previa is not None and previa["estado"] != "rechazada":
+        raise OrdenExistente(
+            f"La orden {orden_id} ya existe con estado {previa['estado']}."
+        )
     app = _obtener_grafo_aprobaciones()
     huella_propuesta = huella(f"{orden_id}|{proveedor}|{monto_clp}")
     parcial, config = iniciar_despliegue(

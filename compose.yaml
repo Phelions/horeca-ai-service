@@ -10,6 +10,9 @@ services:
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.8-flash}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       HORECA_USAR_API_REAL: ${HORECA_USAR_API_REAL:-false}
+      HORECA_HUELLA_SAL: ${HORECA_HUELLA_SAL:-}
+      HORECA_DEMORA_SIMULADA_S: ${HORECA_DEMORA_SIMULADA_S:-0}
+      HORECA_CLAVE_APROBADOR: ${HORECA_CLAVE_APROBADOR:-}
     ports:
       - "8000:8000"
 
@@ -18,6 +21,7 @@ services:
     image: horeca-ai-service/interfaz:0.1
     environment:
       API_URL: http://api:8000
+      API_TIMEOUT: ${API_TIMEOUT:-30}
     ports:
       - "8080:8000"
     depends_on:

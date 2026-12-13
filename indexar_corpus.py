@@ -13,6 +13,7 @@ Implementa el flujo completo de indexación reproducible para el proyecto HORECA
 
 import os
 import shutil
+from pathlib import Path
 import time
 from typing import Any, Callable, Dict, List, Optional
 
@@ -24,7 +25,10 @@ from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 
-PERSIST_DIRECTORY: str = "vectorstore/"
+# Ruta absoluta junto al código: no depende del directorio de trabajo (H-01 / H-15).
+PERSIST_DIRECTORY: str = os.environ.get(
+    "HORECA_VECTORSTORE_DIR", str(Path(__file__).resolve().parent / "vectorstore")
+)
 COLLECTION_NAME: str = "corpus_horeca"
 EMBEDDING_MODEL: str = "models/gemini-embedding-001"
 
@@ -102,7 +106,7 @@ def obtener_embeddings(embeddings: Optional[Any] = None) -> Any:
     """Inicializa GoogleGenerativeAIEmbeddings cargando la API key desde .env."""
     if embeddings is not None:
         return embeddings
-    load_dotenv(override=True)
+    load_dotenv()
     clave_api = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
     if not clave_api:
         raise ValueError("Falta GEMINI_API_KEY en el archivo '.env' o variables de entorno.")

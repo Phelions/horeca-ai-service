@@ -39,7 +39,7 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 # 0. CONFIGURACIÓN INICIAL Y VARIABLES DE CONTEXTO
 # ============================================================================
 
-load_dotenv(override=True)
+load_dotenv()
 
 ARCHIVO_TRAZAS_DEFECTO: str = "evidencias/trazas_agente.jsonl"
 ARCHIVO_APROBACIONES_DEFECTO: str = "evidencias/registro_aprobaciones.jsonl"
@@ -1063,7 +1063,7 @@ prompt_agente_horeca: ChatPromptTemplate = ChatPromptTemplate.from_messages([
 
 def construir_modelo_llm(modelo: Optional[str] = None) -> ChatGoogleGenerativeAI:
     """Inicializa ChatGoogleGenerativeAI a partir de variables de entorno con fallback defensivo."""
-    load_dotenv(override=True)
+    load_dotenv()
     modelo_seleccionado = modelo or os.getenv("GEMINI_MODEL") or "gemini-3.8-flash"
     clave_api = (
         os.getenv("GEMINI_API_KEY")

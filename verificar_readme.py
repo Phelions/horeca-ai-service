@@ -183,7 +183,7 @@ def pruebas_ejecutan(texto: str):
     r = subprocess.run(
         [sys.executable, "-m", "pytest", "-q", "-x"],
         capture_output=True,
-        text=True,
+        text=True, encoding="utf-8", errors="replace",
     )
     ultima = r.stdout.strip().splitlines()[-1] if r.stdout else ""
     if r.returncode != 0:

@@ -45,7 +45,7 @@ PARTE_MANUAL = """## Qué se observó
 
 
 def comando(*args: str) -> tuple[int, str]:
-    r = subprocess.run(args, capture_output=True, text=True)
+    r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace")
     return r.returncode, (r.stdout + r.stderr).strip()
 
 

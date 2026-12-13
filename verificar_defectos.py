@@ -35,7 +35,7 @@ def main(archivo: str, viejo: str, nuevo: str, prueba: str) -> int:
         print("  usa un fragmento que aparezca exactamente una vez")
         return 2
 
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         copia = Path(tmp) / "copia"
         shutil.copytree(".", copia, ignore=IGNORAR)
         destino = copia / archivo

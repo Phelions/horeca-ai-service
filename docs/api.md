@@ -171,6 +171,10 @@ Respuesta: estado **422**.
     {
       "campo": "pregunta",
       "problema": "Field required"
+    },
+    {
+      "campo": "question",
+      "problema": "Extra inputs are not permitted"
     }
   ]
 }
@@ -207,6 +211,12 @@ Solicitar aprobación humana para emitir orden de compra.
 
 Registra una orden de compra en espera hasta recibir aprobación explícita.
 
+**Cabecera opcional**
+
+| Nombre | Regla | Descripcion |
+|--------|-------|-------------|
+| `x-clave-aprobador` | sin restriccion | Clave del aprobador; solo se exige si HORECA_CLAVE_APROBADOR esta definida. |
+
 **Cuerpo (JSON)**
 
 | Campo | Regla | Descripcion |
@@ -220,6 +230,8 @@ Registra una orden de compra en espera hasta recibir aprobación explícita.
 | Estado | Significado |
 |--------|-------------|
 | 200 | Respuesta correcta. |
+| 401 | Falta la clave del aprobador. |
+| 409 | La orden ya existe y no fue rechazada. |
 | 422 | Entrada invalida. |
 
 **Ejemplos**
@@ -261,6 +273,12 @@ Reanuda el grafo de supervisión humana de la orden indicada.
 |--------|-------|-------------|
 | `orden_id` | formato `^OC-\d{4}$` | Identificador con formato OC-0000. |
 
+**Cabecera opcional**
+
+| Nombre | Regla | Descripcion |
+|--------|-------|-------------|
+| `x-clave-aprobador` | sin restriccion | Clave del aprobador; solo se exige si HORECA_CLAVE_APROBADOR esta definida. |
+
 **Cuerpo (JSON)**
 
 | Campo | Regla | Descripcion |
@@ -272,7 +290,9 @@ Reanuda el grafo de supervisión humana de la orden indicada.
 | Estado | Significado |
 |--------|-------------|
 | 200 | Respuesta correcta. |
+| 401 | Falta la clave del aprobador. |
 | 404 | El recurso no existe. |
+| 409 | La orden ya fue resuelta. |
 | 422 | Entrada invalida. |
 
 **Ejemplos**

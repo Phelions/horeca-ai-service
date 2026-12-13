@@ -25,3 +25,14 @@ def clave_modelo() -> str:
             "Falta la variable de entorno GEMINI_API_KEY."
         )
     return clave
+
+
+def indice_escribible() -> bool:
+    """Indica si el proceso puede crear o escribir el índice Chroma del modo real."""
+    from indexar_corpus import PERSIST_DIRECTORY
+
+    ruta = PERSIST_DIRECTORY.rstrip("/\\") or "."
+    if os.path.isdir(ruta):
+        return os.access(ruta, os.W_OK | os.X_OK)
+    padre = os.path.dirname(os.path.abspath(ruta))
+    return os.access(padre, os.W_OK | os.X_OK)

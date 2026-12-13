@@ -1,4 +1,4 @@
-FROM python:3.14-slim
+FROM python:3.14.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1
@@ -11,7 +11,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY servicio/ servicio/
 COPY indexar_corpus.py logging_rag.py grafo_supervision.py registro_prompts.py registro_rag.py recuperacion.py evaluacion_recuperacion.py servicio_rag.py ./
 
-RUN useradd --create-home --uid 10001 app
+RUN useradd --create-home --uid 10001 app \
+    && mkdir -p /app/vectorstore \
+    && chown app:app /app/vectorstore
 USER app
 
 EXPOSE 8000

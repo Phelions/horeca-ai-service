@@ -76,7 +76,7 @@ def test_interfaz_web_html_salud_y_manejo_errores(monkeypatch):
             {"respuesta": "Ok [1]", "fuentes": ["manual.md"], "trace_id": "trace-1"}
         ),
     )
-    r_ok = cliente.get("/preguntar", params={"texto": "¿Cuál es el plazo?"})
+    r_ok = cliente.post("/preguntar", json={"texto": "¿Cuál es el plazo?"})
     assert r_ok.status_code == 200
     assert r_ok.json()["fuentes"] == ["manual.md"]
 
@@ -90,7 +90,7 @@ def test_interfaz_web_html_salud_y_manejo_errores(monkeypatch):
         )
 
     monkeypatch.setattr(interfaz_main.urllib.request, "urlopen", _http_err)
-    r_422 = cliente.get("/preguntar", params={"texto": "a"})
+    r_422 = cliente.post("/preguntar", json={"texto": "a"})
     assert r_422.status_code == 422
     assert r_422.json()["codigo"] == "entrada_invalida"
 
@@ -98,7 +98,7 @@ def test_interfaz_web_html_salud_y_manejo_errores(monkeypatch):
         raise OSError("connection refused")
 
     monkeypatch.setattr(interfaz_main.urllib.request, "urlopen", _conn_err)
-    r_502 = cliente.get("/preguntar", params={"texto": "hola"})
+    r_502 = cliente.post("/preguntar", json={"texto": "hola"})
     assert r_502.status_code == 502
     assert r_502.json()["codigo"] == "api_no_disponible"
 

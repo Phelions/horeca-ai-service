@@ -42,7 +42,7 @@ def explicar_error(error: Exception) -> str:
 
 def verificar_entorno_tuning() -> Dict[str, object]:
     """Verifica google-genai, la presencia de GEMINI_API_KEY y los tipos de tuning del SDK."""
-    load_dotenv(override=True)
+    load_dotenv()
     try:
         version_sdk = version("google-genai")
     except PackageNotFoundError as error:

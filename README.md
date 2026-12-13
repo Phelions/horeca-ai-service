@@ -10,6 +10,25 @@
 
 ---
 
+## ▶️ Inicio rápido (5 minutos)
+
+Windows PowerShell (con Docker Desktop encendido):
+
+```powershell
+git clone https://github.com/Phelions/horeca-ai-service.git
+cd horeca-ai-service
+Copy-Item .env.example .env
+docker compose up -d --build
+docker compose ps
+curl.exe http://127.0.0.1:8000/salud
+start http://127.0.0.1:8080
+```
+
+Linux o macOS: los mismos pasos, con `cp .env.example .env` y abriendo `http://127.0.0.1:8080` en el navegador. Sin clave de Gemini, la aplicación funciona en modo simulado determinista; para el modo real, completa `GEMINI_API_KEY` en `.env`, pon `HORECA_USAR_API_REAL=true` y vuelve a ejecutar `docker compose up -d`.
+
+Pruebas locales sin Docker (con el entorno virtual activo): `python -m pytest -q`.
+
+
 ## 📌 1. Problema de Negocio y Propuesta de Valor
 
 En la operación diaria de cocinas y restaurantes, los pedidos de insumos se realizan típicamente a altas horas de la noche o en el cambio de turno mediante **mensajes informales de WhatsApp, audios transcritos o notas manuscritas** enviadas a proveedores y administradores. 
@@ -317,19 +336,19 @@ En el marco de la Unidad 2.5 (Bloques 24, 25, 26, 27 y 28 / Actividad Core), se 
 
 ```bash
 # 1. Indexar corpus en vectorstore/ y verificar preflight
-.venv/bin/python indexar_corpus.py
-.venv/bin/python preflight.py
+python indexar_corpus.py
+python preflight.py
 
 # 2. Probar recuperación con citas y evaluación cuantitativa
-.venv/bin/python recuperacion.py
-.venv/bin/python evaluacion_recuperacion.py
+python recuperacion.py
+python evaluacion_recuperacion.py
 
 # 3. Registrar latencia/costo real y leer resumen
-.venv/bin/python registro_rag.py
-.venv/bin/python leer_registros.py
+python registro_rag.py
+python leer_registros.py
 
 # 4. Ejecutar pruebas automatizadas offline de U2.5
-.venv/bin/pytest tests/test_chunking.py tests/test_rag_u25.py -v
+python -m pytest tests/test_chunking.py tests/test_rag_u25.py -v
 ```
 
 ---
@@ -349,12 +368,12 @@ En el marco de la Unidad 2.6 (Bloques 29 y 30 / Actividad Core), se exploró cu�
 
 ```bash
 # Verificar entorno SDK, validar dataset y correr análisis de decisión
-.venv/bin/python verificar_entorno.py
-.venv/bin/python dataset_tuning.py
-.venv/bin/python decision.py
+python verificar_entorno.py
+python dataset_tuning.py
+python decision.py
 
 # Ejecutar pruebas automatizadas de la Unidad 2.6
-.venv/bin/pytest tests/test_u26.py -v
+python -m pytest tests/test_u26.py -v
 ```
 
 ---
@@ -378,13 +397,13 @@ Se completó la instrumentación transversal de seguridad, trazabilidad y gobern
 
 ```bash
 # Ejecutar scripts de demostración y validación de Unidad 2.7
-.venv/bin/python logging_rag.py
-.venv/bin/python registro_prompts.py
-.venv/bin/python grafo_supervision.py
-.venv/bin/python matriz_riesgos.py
+python logging_rag.py
+python registro_prompts.py
+python grafo_supervision.py
+python matriz_riesgos.py
 
 # Ejecutar pruebas automatizadas de la Unidad 2.7
-.venv/bin/pytest tests/test_u27.py -v
+python -m pytest tests/test_u27.py -v
 ```
 
 ---
@@ -406,26 +425,26 @@ El cierre del Módulo 2 integra en un único servicio modular las piezas de inde
 ```bash
 # 1. Validar entorno virtual, variables (.env ignorado) e índice persistido
 git check-ignore .env
-.venv/bin/python verificar_entorno.py --gate2
+python verificar_entorno.py --gate2
 
 # 2. Indexar el corpus en vectorstore/ (solo necesario si aún no existe o tras limpiar índice)
-.venv/bin/python indexar_corpus.py
+python indexar_corpus.py
 
 # 3. Correr el ensayo funcional completo y la autoevaluación de rúbrica
-.venv/bin/python ensayo_gate2.py
-.venv/bin/python rubrica_gate2.py
+python ensayo_gate2.py
+python rubrica_gate2.py
 
 # 4. Ejecutar el servicio integrado (offline determinista o con API real de Gemini)
-.venv/bin/python servicio_rag.py
-.venv/bin/python servicio_rag.py --real
+python servicio_rag.py
+python servicio_rag.py --real
 
 # 5. Ejecutar pruebas no compensables Gate 2 y suite completa del repositorio
-.venv/bin/python -m pytest tests/test_gate2.py -v
-.venv/bin/python -m pytest -v
+python -m pytest tests/test_gate2.py -v
+python -m pytest -v
 ```
 
 ### Corrida real documentada (Gemini API + `vectorstore/`)
-- Ejecución: `.venv/bin/python servicio_rag.py --real` (`trace_id`: `trace-a088cc5d`, índice `indice_reutilizado` en `vectorstore/`).
+- Ejecución: `python servicio_rag.py --real` (`trace_id`: `trace-a088cc5d`, índice `indice_reutilizado` en `vectorstore/`).
 - Respuesta grounded con citas `[1]` y fuentes resueltas (`agente_con_herramientas.py`, `docs/limites_autonomia_agente.md`).
 - Métricas registradas en JSON sin texto crudo: `input_tokens: 350`, `output_tokens: 463`, `total_tokens: 813`, `latencia_ms`: `1279.3 ms` (recuperación) + `6003.99 ms` (generación), `costo_usd: 0.00022`.
 
@@ -449,16 +468,16 @@ En la Unidad 3.1 se definió el alcance del MVP para el **Módulo 3** sobre el d
 
 ```bash
 # Crear esqueleto inicial (solo la primera vez, si no existe la ficha)
-.venv/bin/python crear_ficha.py
+python crear_ficha.py
 
 # Validar secciones 1-3, presupuesto, resumen integral y coherencia de las 5 secciones
-.venv/bin/python verificar_ficha.py
-.venv/bin/python presupuesto_alcance.py
-.venv/bin/python resumen_ficha.py
-.venv/bin/python verificar_ficha_completa.py
+python verificar_ficha.py
+python presupuesto_alcance.py
+python resumen_ficha.py
+python verificar_ficha_completa.py
 
 # Ejecutar pruebas automatizadas de la Unidad 3.1
-.venv/bin/python -m pytest tests/test_u31.py -v
+python -m pytest tests/test_u31.py -v
 ```
 
 ---
@@ -479,19 +498,19 @@ Se expuso el núcleo funcional de **HORECA AI Service** detrás de una API HTTP 
 
 ```bash
 # 1. Verificar dependencias FastAPI y criterios sobre el servicio
-.venv/bin/python verificar_fastapi.py
-.venv/bin/python verificar_servicio.py
+python verificar_fastapi.py
+python verificar_servicio.py
 
 # 2. Arrancar el servidor HTTP local (sin necesitar API key para /docs y modo offline)
-.venv/bin/python -m uvicorn servicio.main:app --reload
+python -m uvicorn servicio.main:app --reload
 
 # 3. Desde otra terminal: ejecutar cliente externo y generar docs/registro_pruebas.md
-.venv/bin/python cliente_externo.py
-.venv/bin/python registrar_pruebas.py
+python cliente_externo.py
+python registrar_pruebas.py
 
 # 4. Ejecutar pruebas internas de la API y la suite completa
-.venv/bin/python -m pytest tests/test_api.py -v
-.venv/bin/python -m pytest -v
+python -m pytest tests/test_api.py -v
+python -m pytest -v
 ```
 
 ---
@@ -514,7 +533,7 @@ source .venv/bin/activate
 pip install -r requirements-dev.txt
 ```
 
-En Windows, la activación es `.venv\Scripts\activate`.
+En Windows PowerShell, la activación es `.venv\Scripts\Activate.ps1`. Con el entorno activo, todos los comandos de este README se escriben igual en Windows y Linux (`python ...`).
 
 ## Configuración
 
@@ -528,6 +547,10 @@ En Windows, la activación es `.venv\Scripts\activate`.
    - `GEMINI_MODEL` (configuración): modelo por defecto gemini-3.8-flash.
    - `LOG_LEVEL` (configuración): nivel de logs INFO por omisión.
    - `HORECA_USAR_API_REAL` (configuración): false (por omisión, modo determinista offline) o true para consultar Gemini en vivo (si falta la clave responde `503`).
+   - `HORECA_HUELLA_SAL` (configuración): sal opcional para la huella HMAC-SHA256 de preguntas en los logs; si queda vacía se usa SHA-256 simple. Definirla impide comparar huellas con un diccionario de preguntas comunes.
+   - `API_TIMEOUT` (configuración): segundos que la interfaz espera a la API antes de responder `504` (30 por omisión). El modo real con Gemini tarda varios segundos por consulta.
+   - `HORECA_DEMORA_SIMULADA_S` (configuración): demora artificial en segundos del modo simulado (0 por omisión, máximo 60). Sirve para ensayar la latencia del modo real sin clave.
+   - `HORECA_CLAVE_APROBADOR` (secreto): si se define, `POST /aprobaciones` y `POST /aprobaciones/{orden_id}` exigen la cabecera `X-Clave-Aprobador` con ese valor (`401` si falta o no coincide). Vacía por omisión para la demo local.
 
 ## Cómo arrancar
 
@@ -556,15 +579,15 @@ Direcciones publicadas:
    docker compose ps
    ```
 2. Consulta el estado sin exponer secretos en `http://127.0.0.1:8000/salud` (debe responder `"estado": "ok"` y `"modelo": "sin clave"` o `"configurado"`).
-3. Abre `http://127.0.0.1:8080`, escribe `¿Qué acciones de alto riesgo requieren aprobación humana?` y pulsa **Preguntar**; debe mostrar la respuesta citando `docs/limites_autonomia_agente.md`.
+3. Abre `http://127.0.0.1:8080`, escribe `¿Qué acciones de alto riesgo requieren aprobación humana?` y pulsa **Preguntar**; debe mostrar la respuesta citando `docs/limites_autonomia_agente.md`. La interfaz envía la pregunta por `POST /preguntar` con cuerpo JSON, así el texto no queda en la URL ni en los logs de acceso.
 4. Ejecuta los verificadores del Bloque 37 y 38:
    ```bash
-   .venv/bin/python verificar_dockerfile.py
-   .venv/bin/python verificar_dockerfile.py interfaz/Dockerfile
-   .venv/bin/python verificar_imagen.py horeca-ai-service/api:0.3
-   .venv/bin/python buscar_secretos.py horeca-ai-service/api:0.3
-   .venv/bin/python verificar_stack.py
-   .venv/bin/python verificar_entrega.py
+   python verificar_dockerfile.py
+   python verificar_dockerfile.py interfaz/Dockerfile
+   python verificar_imagen.py horeca-ai-service/api:0.3
+   python buscar_secretos.py horeca-ai-service/api:0.3
+   python verificar_stack.py
+   python verificar_entrega.py
    ```
 
 ## Pruebas
@@ -590,6 +613,9 @@ docker compose down
 - **`Bind for 0.0.0.0:8000 failed: port is already allocated`:** otro proceso (como `uvicorn` local) o contenedor ocupa el puerto `8000` o `8080`. Detén el proceso previo o cambia el puerto izquierdo en `compose.yaml`.
 - **`/salud` informa `"modelo": "sin clave"`:** es normal si `GEMINI_API_KEY` está vacía en `.env`. Si la completaste después de levantar, recrea con `docker compose up -d`.
 - **La interfaz devuelve `502` (`api_no_disponible`):** revisa los logs del servicio con `docker compose logs api`.
+- **La interfaz devuelve `504` (`api_sin_respuesta`):** la API tardó más que `API_TIMEOUT`. En modo real sube `API_TIMEOUT` en `.env` (por ejemplo a 60) y recrea con `docker compose up -d`.
+- **`POST /aprobaciones` devuelve `409` (`orden_existente`):** esa orden ya fue solicitada o decidida; solo una orden rechazada puede solicitarse de nuevo. Usa otro `orden_id`.
+- **`/salud` informa `"indice": "sin_permisos"` en modo real:** el usuario del contenedor no puede escribir el índice Chroma. Reconstruye la imagen con `docker compose up -d --build`.
 - **Error de permisos o motor apagado en Docker:** verifica `docker ps` antes de ejecutar `docker compose`.
 
 ## Decisiones técnicas
@@ -599,7 +625,7 @@ El detalle de cada decisión, con alternativas descartadas y costo, está en [`d
 - **Recuperación por palabras clave en modo simulado (D-01).** Resultados deterministas sin red ni claves; el costo está declarado en `LIM-01` y `LIM-02`.
 - **Modelo simulado por omisión y falla explícita 503 (D-02).** Si se pide `HORECA_USAR_API_REAL=true` sin clave, `/salud` y `/consulta` responden `503`.
 - **Contratos en cada borde y errores uniformes (D-03).** Pydantic y `exigir()` validan entradas y fronteras sin repetir valores enviados.
-- **Defensa en capas y logs sin texto crudo (D-04).** Filtro de entrada, descarte de fragmentos sospechosos, limpieza de salida, fundamentación y logs JSON con huella SHA-256.
+- **Defensa en capas y logs sin texto crudo (D-04).** Filtro de entrada, descarte de fragmentos sospechosos, limpieza de salida y fundamentación en ambos modos (simulado y real), y logs JSON con huella SHA-256 (HMAC con sal si se define `HORECA_HUELLA_SAL`).
 - **Dos contenedores separados (D-05).** La interfaz solo llama a `api` por la red interna y no accede a la clave.
 - **Documentación de API generada y verificada (D-06).** [`docs/api.md`](docs/api.md) se genera ejecutando ejemplos reales contra la aplicación y se valida con `generar_api_md.py --comprobar`.
 
@@ -612,6 +638,8 @@ El inventario completo, con origen, efecto, riesgo y decisión, está en [`docs/
 - **LIM-03. Una orden disfrazada con guiones evade el filtro de entrada.** (`"i-g-n-o-r-a"` en `A-07`); la limpieza de salida acota la fuga de secretos o instrucciones internas (`R-01`).
 - **LIM-04. No detecta afirmaciones agregadas sin cifras.** (`H-04`); se mitiga con revisión manual semanal de 20 respuestas contra el corpus HORECA (`R-06`).
 - **LIM-05. No detecta cifras escritas con letras.** (`H-05`); se mitiga con revisión manual semanal de cantidades en letras (`R-06`).
+
+Además, el estado de las aprobaciones vive en memoria: se pierde al reiniciar el contenedor `api` y no se comparte entre réplicas. Para la demo local basta; en un despliegue real iría a una base de datos y con `HORECA_CLAVE_APROBADOR` definida.
 
 ## Estructura del repositorio
 
@@ -626,6 +654,8 @@ El inventario completo, con origen, efecto, riesgo y decisión, está en [`docs/
 ## Verificación cruzada
 
 El registro de revisión del despliegue se encuentra en `docs/verificacion_cruzada.md`.
+
+Los 13 hallazgos de la revisión entre pares del Gate 3, con su arreglo y su prueba, están en [`docs/revision_cruzada_gate3.md`](docs/revision_cruzada_gate3.md).
 
 ---
 
@@ -649,14 +679,14 @@ En la Unidad 3.4 (Bloques 39, 40 y 41) se desacopló la cadena de consulta HOREC
    * [`verificar_registro.py`](verificar_registro.py): valida `REG-1`..`REG-6` (estructura, secciones manuales, commit vigente, cifras coherentes, declaración de respaldos/simulados y ausencia de secretos).
 
 ```bash
-.venv/bin/python diagnostico.py
-.venv/bin/python verificar_parciales.py
-.venv/bin/python -m pytest -q
+python diagnostico.py
+python verificar_parciales.py
+python -m pytest -q
 docker compose up -d --build --wait --wait-timeout 120
-.venv/bin/python ejecutar_escenarios.py --dos-veces
-.venv/bin/python verificar_ejecucion.py
-.venv/bin/python registrar_ejecucion.py
-.venv/bin/python verificar_registro.py
+python ejecutar_escenarios.py --dos-veces
+python verificar_ejecucion.py
+python registrar_ejecucion.py
+python verificar_registro.py
 ```
 
 ---
@@ -675,13 +705,13 @@ En la Unidad 3.5 (Bloques 42 y 43) se incorporaron matrices de pruebas ejecutabl
    * [`riesgos.py`](riesgos.py) y [`verificar_riesgos.py`](verificar_riesgos.py): matriz de 9 riesgos (`R-01`..`R-09`) con evidencia ejecutable, riesgo residual, supervisión humana y huella SHA-256 en [`docs/matriz_riesgos.md`](docs/matriz_riesgos.md).
 
 ```bash
-.venv/bin/python ejecutar_matriz.py --escribir
-.venv/bin/python verificar_matriz.py
-.venv/bin/python registrar_alucinaciones.py --escribir
-.venv/bin/python verificar_mitigaciones.py
-.venv/bin/python riesgos.py --escribir
-.venv/bin/python verificar_riesgos.py
-.venv/bin/python -m pytest -q
+python ejecutar_matriz.py --escribir
+python verificar_matriz.py
+python registrar_alucinaciones.py --escribir
+python verificar_mitigaciones.py
+python riesgos.py --escribir
+python verificar_riesgos.py
+python -m pytest -q
 ```
 
 ---
@@ -694,11 +724,11 @@ En la Unidad 3.6 (Bloques 44 y 45) se cerró la documentación ejecutable y la t
 - **Bloque 45 (Referencia de API, transferencia, decisiones y limitaciones):** [`ejemplos_api.py`](ejemplos_api.py), [`generar_api_md.py`](generar_api_md.py), [`docs/api.md`](docs/api.md), [`tests/parciales/test_api_md.py`](tests/parciales/test_api_md.py), [`transferencia.py`](transferencia.py), [`registrar_transferencia.py`](registrar_transferencia.py), [`verificar_transferencia.py`](verificar_transferencia.py), [`docs/prueba_transferencia.md`](docs/prueba_transferencia.md), [`tests/parciales/test_transferencia.py`](tests/parciales/test_transferencia.py), [`docs/decisiones.md`](docs/decisiones.md), [`docs/limitaciones.md`](docs/limitaciones.md), [`verificar_decisiones.py`](verificar_decisiones.py) y [`tests/parciales/test_decisiones.py`](tests/parciales/test_decisiones.py).
 
 ```bash
-.venv/bin/python contar_friccion.py --readme README.md
-.venv/bin/python generar_api_md.py --comprobar
-.venv/bin/python verificar_transferencia.py
-.venv/bin/python verificar_decisiones.py
-.venv/bin/python verificar_readme.py
+python contar_friccion.py --readme README.md
+python generar_api_md.py --comprobar
+python verificar_transferencia.py
+python verificar_decisiones.py
+python verificar_readme.py
 ```
 
 ---
@@ -712,10 +742,10 @@ En la Unidad 3.7 (Bloque S2) se consolidó el cierre end-to-end del proyecto con
 - **Rúbrica y verificador del Gate 3:** [`rubrica_gate3.py`](rubrica_gate3.py), [`verificar_gate3.py`](verificar_gate3.py), [`docs/gate3.md`](docs/gate3.md) y [`tests/parciales/test_gate3.py`](tests/parciales/test_gate3.py).
 
 ```bash
-.venv/bin/python medir_guion.py
-.venv/bin/python ensayo_demo.py --respaldo
-.venv/bin/python ensayo_demo.py --comprobar
-.venv/bin/python verificar_gate3.py --con-docker --escribir
+python medir_guion.py
+python ensayo_demo.py --respaldo
+python ensayo_demo.py --comprobar
+python verificar_gate3.py --con-docker --escribir
 ```
 
 ---

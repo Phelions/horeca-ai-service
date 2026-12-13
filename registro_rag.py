@@ -37,11 +37,17 @@ def aprox_tokens(texto: str) -> int:
     return len(texto) // 4
 
 
+# Tarifas de gemini-3.8-flash en USD por 1.000 tokens: las mismas del README y de
+# src/order_parser.py (PRECIO_TOKEN_*_USD x 1000). Una sola fuente para el RAG (H-13).
+TARIFA_ENTRADA_X1000_USD: float = 0.00075
+TARIFA_SALIDA_X1000_USD: float = 0.00375
+
+
 def calcular_costo(
     tokens_entrada: int,
     tokens_salida: int,
-    tarifa_entrada_x1000: float = 0.0001,
-    tarifa_salida_x1000: float = 0.0004,
+    tarifa_entrada_x1000: float = TARIFA_ENTRADA_X1000_USD,
+    tarifa_salida_x1000: float = TARIFA_SALIDA_X1000_USD,
 ) -> float:
     """Calcula el costo total estimado a partir de tokens de entrada y salida."""
     costo_entrada = (tokens_entrada / 1000) * tarifa_entrada_x1000
@@ -53,7 +59,7 @@ def obtener_chat_model(chat_model: Optional[Any] = None) -> Any:
     """Inicializa ChatGoogleGenerativeAI cargando .env si no se pasó un modelo mock/propio."""
     if chat_model is not None:
         return chat_model
-    load_dotenv(override=True)
+    load_dotenv()
     clave_api = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
     if not clave_api:
         raise ValueError("Falta GEMINI_API_KEY en el archivo '.env' o variables de entorno.")

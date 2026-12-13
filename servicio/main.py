@@ -1,9 +1,10 @@
 """Capa HTTP FastAPI de HORECA AI Service: endpoints tipados y documentación OpenAPI."""
 
+import hmac
 import os
 from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Path
+from fastapi import FastAPI, Header, HTTPException, Path
 from fastapi.responses import JSONResponse
 
 from servicio import config, logica
@@ -36,10 +37,18 @@ ERRORES_VALIDACION = {
     503: {"model": ErrorRespuesta, "description": "El modelo no esta disponible."},
 }
 ERRORES_APROBACIONES = {
+    401: {"model": ErrorRespuesta, "description": "Falta la clave del aprobador."},
+    409: {"model": ErrorRespuesta, "description": "La orden ya existe y no fue rechazada."},
     422: {"model": ErrorRespuesta, "description": "Entrada invalida."},
 }
 ERRORES_RECURSO = {
     404: {"model": ErrorRespuesta, "description": "El recurso no existe."},
+    422: {"model": ErrorRespuesta, "description": "Entrada invalida."},
+}
+ERRORES_DECISION = {
+    401: {"model": ErrorRespuesta, "description": "Falta la clave del aprobador."},
+    404: {"model": ErrorRespuesta, "description": "El recurso no existe."},
+    409: {"model": ErrorRespuesta, "description": "La orden ya fue resuelta."},
     422: {"model": ErrorRespuesta, "description": "Entrada invalida."},
 }
 
@@ -64,11 +73,15 @@ def salud():
                 "motivo": "falta GEMINI_API_KEY",
             },
         )
-    return {
+    cuerpo = {
         "estado": "ok",
         "entorno": config.entorno(),
         "modelo": modelo,
     }
+    if usar_real:
+        # Con el modo real, informa si el índice Chroma se puede escribir (H-01 / H-10).
+        cuerpo["indice"] = "escribible" if config.indice_escribible() else "sin_permisos"
+    return cuerpo
 
 
 @app.post(
@@ -90,6 +103,22 @@ def consultar(consulta: Consulta):
     return Respuesta(respuesta=texto, fuentes=fuentes, trace_id=trace_id)
 
 
+def _aprobador_autorizado(clave: str | None) -> bool:
+    """Si HORECA_CLAVE_APROBADOR está definida, exige la misma clave en X-Clave-Aprobador (H-09).
+
+    Vacía (por omisión en la demo) las aprobaciones quedan abiertas, como se declara
+    en el README. La comparación es de tiempo constante.
+    """
+    esperada = os.environ.get("HORECA_CLAVE_APROBADOR", "")
+    if not esperada:
+        return True
+    return hmac.compare_digest((clave or "").encode("utf-8"), esperada.encode("utf-8"))
+
+
+def _no_autorizado():
+    return error(401, "no_autorizado", "Falta o no coincide la cabecera X-Clave-Aprobador.")
+
+
 @app.post(
     "/aprobaciones",
     response_model=EstadoAprobacion,
@@ -97,11 +126,22 @@ def consultar(consulta: Consulta):
     summary="Solicitar aprobación humana para emitir orden de compra",
     responses=ERRORES_APROBACIONES,
 )
-def crear_aprobacion(solicitud: SolicitudAprobacion):
+def crear_aprobacion(
+    solicitud: SolicitudAprobacion,
+    x_clave_aprobador: Annotated[
+        str | None,
+        Header(description="Clave del aprobador; solo se exige si HORECA_CLAVE_APROBADOR esta definida."),
+    ] = None,
+):
     """Registra una orden de compra en espera hasta recibir aprobación explícita."""
-    resultado = logica.solicitar_aprobacion(
-        solicitud.orden_id, solicitud.proveedor, solicitud.monto_clp
-    )
+    if not _aprobador_autorizado(x_clave_aprobador):
+        return _no_autorizado()
+    try:
+        resultado = logica.solicitar_aprobacion(
+            solicitud.orden_id, solicitud.proveedor, solicitud.monto_clp
+        )
+    except logica.OrdenExistente as exc:
+        return error(409, "orden_existente", str(exc))
     return EstadoAprobacion(**resultado)
 
 
@@ -110,7 +150,7 @@ def crear_aprobacion(solicitud: SolicitudAprobacion):
     response_model=EstadoAprobacion,
     tags=["aprobaciones"],
     summary="Aprobar o rechazar una orden de compra pendiente",
-    responses=ERRORES_RECURSO,
+    responses=ERRORES_DECISION,
 )
 def decidir_aprobacion(
     orden_id: Annotated[
@@ -118,8 +158,14 @@ def decidir_aprobacion(
         Path(pattern=r"^OC-\d{4}$", description="Identificador con formato OC-0000.", examples=["OC-2001"]),
     ],
     decision: DecisionAprobacion,
+    x_clave_aprobador: Annotated[
+        str | None,
+        Header(description="Clave del aprobador; solo se exige si HORECA_CLAVE_APROBADOR esta definida."),
+    ] = None,
 ):
     """Reanuda el grafo de supervisión humana de la orden indicada."""
+    if not _aprobador_autorizado(x_clave_aprobador):
+        return _no_autorizado()
     try:
         resultado = logica.resolver_aprobacion(orden_id, decision.aprobar)
     except ValueError as exc:

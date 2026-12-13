@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import contextvars
 import hashlib
+import hmac
 import inspect
 import json
 import logging
+import os
 import re
 import sys
 import uuid
@@ -24,8 +26,17 @@ trace_id_var: contextvars.ContextVar[str | None] = contextvars.ContextVar(
 
 
 def huella(texto: str) -> str:
-    """Devuelve un resumen SHA-256 corto (12 hex) para correlacionar sin exponer texto crudo."""
-    return hashlib.sha256(texto.encode("utf-8")).hexdigest()[:12]
+    """Devuelve un resumen corto (12 hex) para correlacionar sin exponer texto crudo.
+
+    Si HORECA_HUELLA_SAL está definida usa HMAC-SHA256 con esa sal, para que una
+    pregunta corta no se pueda reidentificar por diccionario (H-10). Sin sal
+    mantiene el SHA-256 simple de siempre.
+    """
+    sal = os.environ.get("HORECA_HUELLA_SAL", "")
+    datos = texto.encode("utf-8")
+    if sal:
+        return hmac.new(sal.encode("utf-8"), datos, hashlib.sha256).hexdigest()[:12]
+    return hashlib.sha256(datos).hexdigest()[:12]
 
 
 class JsonFormatter(logging.Formatter):
@@ -163,6 +174,17 @@ class HandlerDeTrazasRAG(BaseCallbackHandler):
     ) -> None:
         llm_output = getattr(response, "llm_output", None) or {}
         token_usage = llm_output.get("token_usage") or llm_output.get("usage_metadata") or {}
+        if not token_usage:
+            # Los chat models (Gemini incluido) dejan el consumo en el mensaje generado (H-13).
+            for lista in getattr(response, "generations", None) or []:
+                for generacion in lista:
+                    mensaje = getattr(generacion, "message", None)
+                    uso = getattr(mensaje, "usage_metadata", None)
+                    if uso:
+                        token_usage = dict(uso)
+                        break
+                if token_usage:
+                    break
         self._emitir(
             "llm_end",
             {

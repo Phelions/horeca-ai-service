@@ -6,7 +6,8 @@ from pydantic import BaseModel, ConfigDict, Field
 class Consulta(BaseModel):
     """Solicitud de consulta sobre políticas, catálogos o operación HORECA."""
 
-    model_config = ConfigDict(str_strip_whitespace=True)
+    # extra="forbid": un campo de más es 422 y no se paga en tokens (H-10).
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
     pregunta: str = Field(
         min_length=3,

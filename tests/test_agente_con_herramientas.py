@@ -1251,7 +1251,7 @@ def test_ejecutar_agente_con_entrada_none_o_vacia_no_genera_error_callback():
 # ============================================================================
 
 def test_construir_modelo_llm_usa_endpoint_ai_studio_y_recarga_env(monkeypatch):
-    """Verifica que construir_modelo_llm recargue .env con override=True y mantenga vertexai=False
+    """Verifica que construir_modelo_llm recargue .env sin pisar variables reales (H-06) y mantenga vertexai=False
     tanto para claves AIza... como para claves AQ.... de Google AI Studio.
     """
     monkeypatch.setenv("GEMINI_MODEL", "gemini-3.8-flash")
@@ -1259,7 +1259,7 @@ def test_construir_modelo_llm_usa_endpoint_ai_studio_y_recarga_env(monkeypatch):
     with patch("agente_con_herramientas.load_dotenv") as mock_load:
         monkeypatch.setenv("GEMINI_API_KEY", "AIzaDummyKeyParaPruebasLocales123456")
         modelo_studio = construir_modelo_llm()
-        mock_load.assert_called_once_with(override=True)
+        mock_load.assert_called_once_with()
         assert not modelo_studio.vertexai
         assert modelo_studio.model == "gemini-3.8-flash"
 

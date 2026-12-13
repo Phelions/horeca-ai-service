@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import uuid
 from typing import Any
 
@@ -42,6 +43,26 @@ from registro_rag import calcular_costo, medir, obtener_chat_model
 
 INDICE_OFFLINE_DIR = "vectorstore_gate2/"
 COLLECTION_OFFLINE = "corpus_horeca_gate2"
+
+
+_MARCA_CITA = re.compile(r"\[(\d{1,2})\]")
+
+
+def fuentes_citadas(texto: str, documentos: list[Any]) -> list[str]:
+    """Devuelve solo las fuentes que el modelo citó con [n] (H-12).
+
+    Los números siguen el orden de formatear_contexto_seguro: [1] es el primer
+    documento limpio. Si el modelo no citó ninguno, devuelve una lista vacía.
+    """
+    citadas: list[str] = []
+    for marca in _MARCA_CITA.findall(texto):
+        indice = int(marca) - 1
+        if 0 <= indice < len(documentos):
+            meta = documentos[indice].metadata or {}
+            fuente = str(meta.get("fuente") or meta.get("source") or "desconocida")
+            if fuente not in citadas:
+                citadas.append(fuente)
+    return citadas
 
 
 def _asegurar_cita_en_respuesta(texto: str, fuentes: list[str]) -> str:
@@ -158,8 +179,13 @@ def responder_servicio(
                     )
             else:
                 resumen_principal = limpios[0].page_content
+                fuente_principal = str(
+                    (limpios[0].metadata or {}).get("fuente")
+                    or (limpios[0].metadata or {}).get("source")
+                    or "desconocida"
+                )
                 respuesta_simulada = (
-                    f"Según {fuentes[0]} [1]: {resumen_principal}"
+                    f"Según {fuente_principal} [1]: {resumen_principal}"
                 )
                 modelo_offline = FakeListLLM(responses=[respuesta_simulada])
                 texto_offline = modelo_offline.invoke(mensajes, config=config_cb)
@@ -176,10 +202,10 @@ def responder_servicio(
 
         consumo = registrar_consumo(salida_modelo)
         auditoria.append({"trace_id": trace_id, "evento": "consumo_llm", **consumo})
-        texto_final = _asegurar_cita_en_respuesta(
-            extraer_texto_respuesta(salida_modelo),
-            fuentes,
-        )
+        texto_modelo = extraer_texto_respuesta(salida_modelo)
+        # H-12: solo se devuelven las fuentes que el modelo citó con [n].
+        fuentes = fuentes_citadas(texto_modelo, limpios)
+        texto_final = _asegurar_cita_en_respuesta(texto_modelo, fuentes)
         latencia_ms = {etapa: round(seg * 1000, 2) for etapa, seg in tiempos.items()}
         costo_usd = round(
             calcular_costo(consumo["input_tokens"], consumo["output_tokens"]),
@@ -201,6 +227,13 @@ def responder_servicio(
             "latencia_ms": latencia_ms,
             "costo_usd": costo_usd,
             "docs_descartados": descartados,
+            "fragmentos": [
+                {
+                    "fuente": str((d.metadata or {}).get("fuente") or (d.metadata or {}).get("source") or "desconocida"),
+                    "texto": d.page_content,
+                }
+                for d in limpios
+            ],
             "auditoria": auditoria,
         }
     finally:

@@ -37,11 +37,21 @@ except ImportError:
     from order_parser import OrderParser
 
 
+def _salida_utf8() -> None:
+    """En Windows la consola o un archivo redirigido usan cp1252: el emoji fallaría (H-07)."""
+    for flujo in (sys.stdout, sys.stderr):
+        try:
+            flujo.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def main():
     """
     Función principal de ejecución del Gate 1:
     Demuestra la extracción y normalización de un pedido informal de restaurante.
     """
+    _salida_utf8()
     mensaje_ejemplo = (
         "Hola don Carlos, para mañanaaaa necesitamos con urgencia 2 cajas de tomate limachino "
         "bien firme, 3 sacos de harina panadera, unos 10 kilos de posta negra limpia "
@@ -56,7 +66,12 @@ def main():
     print("-" * 75)
     print("Procesando con Gemini 3.8 Flash y validando con Pydantic...")
 
-    parser = OrderParser()
+    try:
+        parser = OrderParser()
+    except ValueError as error:
+        # Sin GEMINI_API_KEY: mensaje claro y código 1, sin traceback (H-05).
+        print(f"No se pudo iniciar: {error}", file=sys.stderr)
+        sys.exit(1)
     resultado = parser.parsear_texto(mensaje_ejemplo)
 
     print("-" * 75)

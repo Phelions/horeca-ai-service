@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 
 from ejemplos_api import EJEMPLOS, SALUD_CAMPOS
 from servicio.logica import PEDIDOS_SIMULADOS
+from servicio import logica
 from servicio.main import app
 
 SALIDA = Path("docs/api.md")
@@ -159,11 +160,11 @@ def seccion_operacion(cliente, spec: dict, metodo: str, ruta: str, op: dict) -> 
         lineas += [op["description"], ""]
     for p in op.get("parameters", []):
         lineas += [
-            "**Parametro de ruta**",
+            "**Cabecera opcional**" if p.get("in") == "header" else "**Parametro de ruta**",
             "",
             "| Nombre | Regla | Descripcion |",
             "|--------|-------|-------------|",
-            f"| `{p['name']}` | {regla(p['schema'])} | {p['description']} |",
+            f"| `{p['name']}` | {regla(p['schema'])} | {p.get('description', '')} |",
             "",
         ]
     if "requestBody" in op:
@@ -217,6 +218,8 @@ def sin_ejemplos(spec: dict) -> list[str]:
 
 
 def documento() -> str:
+    # Los ejemplos de /aprobaciones deben correr sobre un registro vacío (H-04).
+    logica.reiniciar_aprobaciones()
     cliente = TestClient(app, raise_server_exceptions=False)
     spec = app.openapi()
     lineas = [

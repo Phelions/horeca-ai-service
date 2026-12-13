@@ -20,10 +20,10 @@ DESTINOS = {
 def enviar(base: str, pregunta: str, destino: str):
     """Envia la peticion por el contrato HTTP del destino elegido."""
     if destino == "interfaz":
-        return httpx2.get(
+        return httpx2.post(
             base + "/preguntar",
-            params={"texto": pregunta},
-            timeout=10,
+            json={"texto": pregunta},
+            timeout=40,
         )
     return httpx2.post(
         base + "/consulta",
