@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HORECA AI · Cliente</title>
+<meta name="claude:search" content="Aplicación web de compras para restaurantes con aspecto de producto en producción. Convierte mensajes informales de cocina en pedidos estructurados, gestiona aprobaciones de órdenes de compra, sigue despachos y responde consultas con fuentes. Interfaz tipo panel SaaS con barra lateral oscura, acento terracota y un registro de llamadas API desplegable.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/*__CSS__*/
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="logo"><b>H</b><div><strong>HORECA AI</strong><small>Compras inteligentes</small></div></div>
+  <div class="switch"><a class="on" href="cliente.html" data-art="__ART_CLIENTE__">Cliente</a><a href="proveedor.html" data-art="__ART_PROVEEDOR__">Proveedor</a></div>
+  <div class="org">Restaurante Bahía Central<span>Sucursal Viña del Mar</span></div>
+  <nav id="nav">
+    <a href="#inicio" data-v="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Inicio</a>
+    <a href="#nuevo" data-v="nuevo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>Nuevo pedido</a>
+    <a href="#pedidos" data-v="pedidos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h13v10H3zM16 10h3l2 3v4h-5"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>Pedidos</a>
+    <a href="#aprobaciones" data-v="aprobaciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg>Aprobaciones<span class="n" id="npend" hidden></span></a>
+    <a href="#asistente" data-v="asistente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg>Asistente</a>
+  </nav>
+  <div class="me"><div class="av">CM</div><div>Camila Muñoz<br><small>Jefa de compras</small></div><button class="devbtn" id="devopen" title="Registro de llamadas API (Ctrl+L)">API</button></div>
+</aside>
+
+<main>
+  <!-- INICIO -->
+  <section class="view" id="v-inicio">
+    <header><div><h1 id="saludo">Hola, Camila</h1><p id="hoy">Resumen de compras de la semana</p></div>
+      <div class="hr"><span class="live" id="live"><i></i>Servicio operativo</span><a class="btn" href="#nuevo">Nuevo pedido</a></div></header>
+    <div class="kpis">
+      <div class="kpi"><span>Gasto de la semana</span><b>$2.184.300</b><em class="dn">+6,2% vs. semana anterior</em></div>
+      <div class="kpi"><span>Pedidos en curso</span><b>7</b><em class="mut">2 con cadena de frío</em></div>
+      <div class="kpi"><span>Por aprobar</span><b id="kpend">0</b><em class="mut" id="kpendm">órdenes de riesgo alto</em></div>
+      <div class="kpi"><span>Errores de despacho evitados</span><b>14</b><em class="up">este mes</em></div>
+    </div>
+    <div class="g2">
+      <div class="card"><div class="ch"><h3>Gasto diario en insumos</h3><span class="mut sm">CLP, últimos 7 días</span></div><div class="bars" id="bars"></div></div>
+      <div class="card"><div class="ch"><h3>Mensajes por procesar</h3><span class="pill p-b">WhatsApp</span></div><div class="wa" id="wa"></div></div>
+    </div>
+    <div class="card" style="margin-top:20px"><div class="ch"><h3>Últimos pedidos</h3><a class="btn g s" href="#pedidos">Ver todos</a></div><div class="scroll"><table class="stack" id="tlast"></table></div></div>
+    <p class="note">Datos de ejemplo para la sucursal de demostración.</p>
+  </section>
+
+  <!-- NUEVO PEDIDO -->
+  <section class="view" id="v-nuevo">
+    <header><div><h1>Nuevo pedido</h1><p>Pega el mensaje tal como llegó y la IA lo convierte en una orden estructurada.</p></div></header>
+    <div class="flow">
+      <div class="card">
+        <h3>Mensaje recibido</h3>
+        <textarea id="txt" rows="8">Hola don Carlos, para mañana necesitamos con urgencia 2 cajas de tomate limachino bien firme, 3 sacos de harina panadera, unos 10 kilos de posta negra limpia y 2 bidones de lavaloza concentrado. Ah y si tiene palta hass, mándeme 1 caja. Gracias!</textarea>
+        <div class="chips" id="ej">
+          <button class="chip" data-t="Buenas! mándame media caja de tomate limachino firme, 2 bidones de lavaloza y 5 kilos de cebolla morada. Saludos">Pedido corto</button>
+          <button class="chip" data-t="Para el turno de la noche: 4 litros de crema, 12 docenas de huevos, 3 kilos de queso mantecoso laminado y 2 sacos de papas. Que llegue antes de las 18h">Turno noche</button>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn" id="go">Interpretar pedido</button></div>
+      </div>
+      <div class="card"><div class="ch"><h3>Orden estructurada</h3><span class="tag">gemini-3.8-flash</span></div><div id="out"><div class="empty">El resultado aparecerá aquí.</div></div></div>
+    </div>
+  </section>
+
+  <!-- PEDIDOS -->
+  <section class="view" id="v-pedidos">
+    <header><div><h1>Pedidos</h1><p>Seguimiento logístico de tus pedidos a proveedores.</p></div>
+      <form class="hr" id="fbus"><input id="bus" placeholder="Buscar PED-0000" style="width:200px"><button class="btn g">Buscar</button></form></header>
+    <div id="pdet"></div>
+    <div class="card"><div class="scroll"><table class="stack" id="tall"></table></div></div>
+    <p class="note">Datos de ejemplo para la sucursal de demostración.</p>
+  </section>
+
+  <!-- APROBACIONES -->
+  <section class="view" id="v-aprobaciones">
+    <header><div><h1>Aprobaciones</h1><p>Emitir una orden de compra es una acción de riesgo alto: nada se envía al proveedor sin tu firma.</p></div>
+      <div class="seg" id="fil"><button class="on" data-f="pendiente_aprobacion">Pendientes</button><button data-f="todas">Todas</button></div></header>
+    <div class="g2b" style="grid-template-columns:minmax(0,1fr) 340px">
+      <div class="ocs" id="ocs"></div>
+      <div class="card" style="align-self:start"><h3>Solicitar aprobación</h3>
+        <form id="foc" style="display:flex;flex-direction:column;gap:10px">
+          <label class="sm mut">Proveedor<input id="ocp" value="Carnes Andinas Ltda."></label>
+          <label class="sm mut">Monto (CLP)<input id="ocm" type="number" value="612000" min="1"></label>
+          <button class="btn">Enviar a aprobación</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ASISTENTE -->
+  <section class="view" id="v-asistente">
+    <header><div><h1>Asistente</h1><p>Respuestas basadas en las políticas y la documentación del servicio, siempre con su fuente.</p></div></header>
+    <div class="card chat">
+      <div class="msgs" id="msgs"><div class="m a"><div class="b">Hola Camila. Pregúntame sobre políticas de compra, aprobaciones, costos o cómo funciona el servicio.</div></div></div>
+      <div class="chips sug" id="sug">
+        <button class="chip">¿Qué acciones de riesgo alto requieren aprobación humana?</button>
+        <button class="chip">¿Cómo se calculan las cotizaciones con IVA?</button>
+        <button class="chip">¿Qué pasa si hay un error 503?</button>
+        <button class="chip">¿Cómo se calcula el costo de cada llamada?</button>
+      </div>
+      <form class="composer" id="fq"><input id="q" placeholder="Escribe tu pregunta…" autocomplete="off"><button class="btn">Enviar</button></form>
+    </div>
+  </section>
+</main>
+</div>
+
+<!-- REGISTRO API -->
+<div class="dev" id="dev" aria-label="Registro de llamadas API">
+  <header><h2>Registro de llamadas API <span class="mut" id="dcount"></span></h2><div class="tools"><button id="dcopy">Copiar JSON</button><button id="dclear">Limpiar</button><button id="dclose">Cerrar</button></div></header>
+  <div class="list" id="dlist"></div>
+  <div class="det" id="ddet"><p class="mut">Selecciona una llamada.</p></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/*__COMUN__*/
+
+/* ---------- datos de ejemplo ---------- */
+const DIAS=[["Lun",268400],["Mar",312900],["Mié",241700],["Jue",389200],["Vie",455600],["Sáb",312100],["Dom",204400]];
+const WA=[["DC","Don Carlos · Verdulería","Para mañana 2 cajas de tomate limachino y 1 de palta hass…","21:42","Hola don Carlos, para mañana 2 cajas de tomate limachino bien firme y si tiene palta hass, mándeme 1 caja."],["JP","Javier · Cocina caliente","Me faltan 10 kilos de posta negra limpia y 3 sacos de harina…","20:15","Me faltan unos 10 kilos de posta negra limpia y 3 sacos de harina panadera para mañana temprano."],["AR","Andrea · Pastelería","Para el turno de la noche: 4 litros de crema y 12 docenas…","18:03","Para el turno de la noche: 4 litros de crema, 12 docenas de huevos y 3 kilos de queso mantecoso laminado."]];
+const PEDIDOS=[["PED-1001","Lácteos del Sur Mayorista","Lácteos y cremas",386500,"en transito hacia restaurante, despacho en cadena de frio"],["PED-1002","Distribuidora Don Carlos","Frutas y verduras",142800,"entregado y recepcionado en bodega"],["PED-1003","Carnes Andinas Ltda.","Vacuno y cerdo",612000,"en preparacion en bodega del proveedor"],["PED-1004","Panificadora El Molino","Harinas",98400,"pedido recibido por el proveedor"],["PED-1005","Higiene Pro HORECA","Aseo y lavaloza",57900,"entregado y recepcionado en bodega"],["PED-1006","Pescadería Caleta Portales","Pescados y mariscos",274300,"en transito hacia restaurante, despacho en cadena de frio"]];
+const SEED=[["OC-5101","Carnes Andinas Ltda.",612000,"Vacuno para fin de semana largo"],["OC-5102","Lácteos del Sur Mayorista",386500,"Reposición semanal de lácteos"],["OC-5103","Pescadería Caleta Portales",274300,"Pesca del día, evento corporativo"]];
+let ocs=[],filtro="pendiente_aprobacion",sigOC=5104;
+const est=s=>{s=s.toLowerCase();return s.includes("entregado")?["Entregado","p-ok",4]:s.includes("transito")?["En tránsito","p-b",2]:s.includes("prepar")?["En preparación","p-w",1]:["Recibido","p-w",0]};
+
+const hoy=new Date(),hh=hoy.getHours();$("#saludo").textContent=(hh<12?"Buenos días":hh<20?"Buenas tardes":"Buenas noches")+", Camila";$("#hoy").textContent=hoy.toLocaleDateString("es-CL",{weekday:"long",day:"numeric",month:"long"}).replace(/^./,c=>c.toUpperCase())+" · resumen de compras de la semana";
+const max=Math.max(...DIAS.map(d=>d[1]));
+$("#bars").innerHTML=DIAS.map((d,i)=>`<div class="bar ${i===4?"today":""}"><b>${Math.round(d[1]/1000)}k</b><i style="height:${Math.round(d[1]/max*150)}px"></i><small>${d[0]}</small></div>`).join("");
+$("#wa").innerHTML=WA.map((w,i)=>`<div class="wam"><div class="av">${w[0]}</div><div><b class="sm">${esc(w[1])}</b><p>${esc(w[2])}</p></div><div style="text-align:right"><div class="t">${w[3]}</div><button class="btn g s" data-wa="${i}" style="margin-top:4px">Procesar</button></div></div>`).join("");
+$$("[data-wa]").forEach(b=>b.onclick=()=>{$("#txt").value=WA[+b.dataset.wa][4];location.hash="nuevo";setTimeout(interpretar,150)});
+const filaPed=p=>{const[e,c]=est(p[4]);return`<tr class="cl" data-p="${p[0]}"><td class="id">${p[0]}</td><td>${esc(p[1])}<div class="mut sm">${esc(p[2])}</div></td><td><span class="pill ${c}">${e}</span></td><td class="num">${clp(p[3])}</td></tr>`};
+const th='<thead><tr><th>Pedido</th><th>Proveedor</th><th>Estado</th><th style="text-align:right">Monto</th></tr></thead>';
+$("#tlast").innerHTML=th+"<tbody>"+PEDIDOS.slice(0,4).map(filaPed).join("")+"</tbody>";
+$("#tall").innerHTML=th+"<tbody>"+PEDIDOS.map(filaPed).join("")+"</tbody>";
+document.addEventListener("click",e=>{const r=e.target.closest("tr[data-p]");if(r){location.hash="pedidos";verPedido(r.dataset.p)}});
+
+/* ---------- vistas ---------- */
+function ir(){const v=location.hash.slice(1)||"inicio";if(!$("#v-"+v))return;$$(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));$$("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));scrollTo(0,0)}
+addEventListener("hashchange",ir);
+
+/* ---------- nuevo pedido ---------- */
+async function interpretar(){
+  const b=$("#go");b.disabled=true;b.textContent="Interpretando…";
+  $("#out").innerHTML='<div class="empty"><span class="dots"><i></i><i></i><i></i></span><br>Leyendo el mensaje…</div>';
+  const r=await api("POST","/extraer-pedido",{texto:$("#txt").value},true);
+  b.disabled=false;b.textContent="Interpretar pedido";
+  if(r.status!==200){$("#out").innerHTML=`<div class="alert">${esc(r.data.mensaje)}</div>`;return}
+  const{pedido:p,token_metrics:t}=r.data;
+  if(!p.items.length){$("#out").innerHTML='<div class="empty">No encontré insumos con cantidad y unidad en este mensaje.</div>';return}
+  const precio=i=>i.unidad_mencionada==="kilo"?9800:i.unidad_mencionada==="caja"?18500:i.unidad_mencionada==="docena"?3200:i.unidad_mencionada==="litro"?2900:14200;
+  const total=p.items.reduce((a,i)=>a+Math.round(i.cantidad*precio(i)),0);
+  $("#out").innerHTML=`${p.urgente?'<span class="pill p-e" style="margin-bottom:10px">Urgente</span>':""}
+   <div class="scroll"><table class="items"><thead><tr><th>Cant.</th><th>Unidad</th><th>Insumo</th><th>Nota</th></tr></thead><tbody>${p.items.map(i=>`<tr><td class="q">${String(i.cantidad).replace(".",",")}</td><td>${esc(i.unidad_mencionada)}</td><td><b>${esc(i.producto_mencionado)}</b></td><td>${i.observaciones?`<span class="tag">${esc(i.observaciones)}</span>`:""}</td></tr>`).join("")}</tbody></table></div>
+   <div class="sum"><div><span>Insumos</span><b>${p.items.length}</b></div><div><span>Total estimado</span><b>${clp(total)}</b></div><div><span>Procesado en</span><b>${(r.ms/1000).toFixed(2).replace(".",",")} s</b></div></div>
+   <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px"><button class="btn g" id="cpy">Copiar JSON</button><button class="btn" id="toc">Enviar a aprobación</button></div>`;
+  $("#cpy").onclick=()=>navigator.clipboard?.writeText(JSON.stringify(r.data,null,2)).then(()=>toast("JSON copiado"),()=>toast("No se pudo copiar"));
+  $("#toc").onclick=async()=>{await solicitar("Distribuidora Don Carlos",total,`${p.items.length} insumos desde WhatsApp`);location.hash="aprobaciones"};
+}
+$("#go").onclick=interpretar;
+$$("#ej .chip").forEach(c=>c.onclick=()=>{$("#txt").value=c.dataset.t;interpretar()});
+
+/* ---------- pedidos ---------- */
+async function verPedido(id){
+  $("#bus").value=id;
+  const r=await api("GET",`/pedidos/${encodeURIComponent(id)}`);
+  let estado=r.status===200?r.data.estado:null;
+  const loc=PEDIDOS.find(p=>p[0]===id);
+  if(!estado&&loc&&r.status===404)estado=loc[4];
+  if(!estado){$("#pdet").innerHTML=`<div class="alert" style="margin-bottom:20px">${r.status===422?"El número de pedido debe tener el formato PED-0000.":esc(r.data?.mensaje||"No pudimos consultar el pedido.")}</div>`;return}
+  const[e,c,idx]=est(estado);
+  $("#pdet").innerHTML=`<div class="card" style="margin-bottom:20px"><div class="ch"><div><h3 style="margin:0" class="id">${esc(id)}</h3><div class="mut sm">${loc?esc(loc[1])+" · "+clp(loc[3]):""}</div></div><span class="pill ${c}">${e}</span></div>
+   <div>${esc(estado.charAt(0).toUpperCase()+estado.slice(1))}</div>
+   <div class="track">${["Recibido","En preparación","En tránsito","Entregado"].map((s,i)=>`<div class="st ${i<idx||idx===4?"d":i===idx?"c":""}">${s}</div>`).join("")}</div></div>`;
+}
+$("#fbus").onsubmit=e=>{e.preventDefault();verPedido($("#bus").value.trim().toUpperCase())};
+
+/* ---------- aprobaciones ---------- */
+async function solicitar(prov,monto,motivo,id){
+  id=id||`OC-${sigOC++}`;
+  const r=await api("POST","/aprobaciones",{orden_id:id,proveedor:prov,monto_clp:Math.round(monto)});
+  if(r.status!==200){toast(r.data?.campos?.map(c=>c.campo+": "+c.problema).join(" · ")||r.data?.mensaje||"No se pudo enviar");return}
+  ocs=ocs.filter(o=>o.orden_id!==id);ocs.push({...r.data,proveedor:prov,monto,motivo,ts:new Date()});drawOC();
+  if(!arguments[3])toast(`${id} enviada a aprobación`);
+}
+async function decidir(id,ok){
+  const r=await api("POST",`/aprobaciones/${id}`,{aprobar:ok});
+  const o=ocs.find(x=>x.orden_id===id);
+  if(r.status===200&&o){Object.assign(o,r.data);toast(ok?`${id} aprobada y emitida al proveedor`:`${id} rechazada`)}else toast(r.data?.mensaje||"No se pudo registrar la decisión");
+  drawOC();
+}
+function drawOC(){
+  const pend=ocs.filter(o=>o.estado==="pendiente_aprobacion").length;
+  $("#npend").hidden=!pend;$("#npend").textContent=pend;$("#kpend").textContent=pend;
+  const lista=ocs.filter(o=>filtro==="todas"||o.estado===filtro).slice().reverse();
+  const lab={pendiente_aprobacion:["Pendiente","p-w"],aprobada:["Aprobada · emitida","p-ok"],rechazada:["Rechazada","p-e"]};
+  $("#ocs").innerHTML=lista.length?lista.map(o=>`<div class="oc"><div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h4>${esc(o.proveedor)}</h4><span class="pill ${lab[o.estado][1]}">${lab[o.estado][0]}</span></div>
+     <div class="meta"><span class="id">${esc(o.orden_id)}</span> · ${esc(o.motivo||"")}</div>
+     <div class="risk"><span class="pill p-e">Riesgo alto</span>Huella de auditoría <code>${esc(o.huella_propuesta)}</code></div></div>
+     <div><div class="amt">${clp(o.monto)}</div>${o.estado==="pendiente_aprobacion"?`<div class="act"><button class="btn no s" data-d="0" data-o="${o.orden_id}">Rechazar</button><button class="btn ok s" data-d="1" data-o="${o.orden_id}">Aprobar</button></div>`:""}</div></div>`).join(""):`<div class="empty">${filtro==="todas"?"No hay órdenes.":"No tienes órdenes pendientes. Todo al día."}</div>`;
+  $$("[data-d]").forEach(b=>b.onclick=()=>decidir(b.dataset.o,b.dataset.d==="1"));
+}
+$$("#fil button").forEach(b=>b.onclick=()=>{filtro=b.dataset.f;$$("#fil button").forEach(x=>x.classList.toggle("on",x===b));drawOC()});
+$("#foc").onsubmit=e=>{e.preventDefault();solicitar($("#ocp").value.trim(),+$("#ocm").value,"Solicitud manual")};
+
+/* ---------- asistente ---------- */
+function msg(cls,html){const d=document.createElement("div");d.className="m "+cls;d.innerHTML=html;$("#msgs").appendChild(d);$("#msgs").scrollTop=1e9;return d}
+async function preguntar(t){
+  if(!t.trim())return;msg("u",`<div class="b">${esc(t)}</div>`);
+  const w=msg("a",'<div class="b"><span class="dots"><i></i><i></i><i></i></span></div>');
+  const r=await api("POST","/consulta",{pregunta:t});w.remove();
+  if(r.status!==200){msg("a x",`<div class="b">${r.status===422?"La pregunta debe tener entre 3 y 500 caracteres.":"No pude responder en este momento. Intenta de nuevo."}</div>`);return}
+  const bloq=r.data.respuesta==="No puedo atender esa solicitud.";
+  msg("a"+(bloq?" x":""),`<div class="b">${esc(r.data.respuesta)}</div>${r.data.fuentes.length?`<div class="src">${r.data.fuentes.map(f=>`<span>${esc(f)}</span>`).join("")}</div>`:""}`);
+}
+$("#fq").onsubmit=e=>{e.preventDefault();const q=$("#q").value;$("#q").value="";preguntar(q)};
+$$("#sug .chip").forEach(c=>c.onclick=()=>preguntar(c.textContent));
+
+/* ---------- arranque ---------- */
+ir();
+(async()=>{
+  const r=await api("GET","/salud");
+  if(r.status!==200){$("#live").innerHTML='<i style="background:var(--warn);box-shadow:0 0 0 3px var(--warns)"></i>Servicio degradado'}
+  for(const s of SEED)await solicitar(s[1],s[2],s[3],s[0]);
+})();
+}
+</script>
+</body>
+</html>
