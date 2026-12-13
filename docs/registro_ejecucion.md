@@ -5,9 +5,9 @@
 
 | Campo | Valor |
 |---|---|
-| Fecha (UTC) | 2026-12-13 00:31:50 |
-| Commit del código | 769ae2d (sin cambios) |
-| Python | 3.14.4 |
+| Fecha (UTC) | 2026-12-13 21:03:51 |
+| Commit del código | 9c9e986 (sin cambios) |
+| Python | 3.13.18 |
 | Imágenes | horeca-ai-service/api:0.3 (healthy), horeca-ai-service/interfaz:0.1 (healthy) |
 
 ## Componentes
@@ -23,7 +23,7 @@
 ## Resultados
 
 - Escenarios: 14 de 14 cumplidos (por la interfaz).
-- Pruebas automáticas: 293 pasan, 0 fallan.
+- Pruebas automáticas: 321 pasan, 0 fallan.
 - Ajustes: 4 iteraciones, 3 conservadas (ver docs/bitacora_ajustes.md).
 
 | Escenario | Categoría | Resultado |
