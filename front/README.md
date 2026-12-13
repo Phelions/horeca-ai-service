@@ -51,3 +51,11 @@ filtro anti-inyección (`servicio/seguridad.py`), errores 404/409/422 con el mis
 
 Barra inferior. `Ctrl+L` la abre/cierra, `⤢` la agranda. Permite filtrar, ver el detalle de cada
 llamada, copiar cuerpos o el cURL, y exportar todo el registro a JSON.
+
+## Vista de producción (`produccion.html`)
+
+Misma aplicación con aspecto de producto terminado (sucursal de ejemplo, sin marcas de demo).
+Abre `http://127.0.0.1:5173/produccion.html` con `servidor.py`, o el archivo directo. Usa la API real
+si responde y, si no, el motor local sin avisos. El registro de llamadas API está en el botón **API**
+(abajo a la izquierda) o con `Ctrl+L`. Es un único archivo autocontenido; si cambias el simulador en
+`app.js`, cópialo también dentro de `produccion.html`.
