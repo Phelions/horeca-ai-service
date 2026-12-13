@@ -5,8 +5,8 @@
 
 | Campo | Valor |
 |---|---|
-| Fecha (UTC) | 2026-12-12 22:33:32 |
-| Commit del código | 75762a0 (sin cambios) |
+| Fecha (UTC) | 2026-12-13 00:31:50 |
+| Commit del código | 769ae2d (sin cambios) |
 | Python | 3.14.4 |
 | Imágenes | horeca-ai-service/api:0.3 (healthy), horeca-ai-service/interfaz:0.1 (healthy) |
 
