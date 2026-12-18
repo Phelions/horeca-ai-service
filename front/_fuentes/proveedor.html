@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HORECA AI · Proveedor</title>
+<meta name="claude:search" content="Panel web para un proveedor mayorista de restaurantes con aspecto de producto en producción. Recibe pedidos que llegaron por WhatsApp ya estructurados por IA, cruza cada insumo con el catálogo y el stock, calcula neto e IVA, acepta o rechaza y mueve el despacho por un tablero de preparación, tránsito y entrega. Incluye stock crítico, ventas por cliente, asistente con fuentes y un registro de llamadas API desplegable.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/*__CSS__*/
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="logo"><b>H</b><div><strong>HORECA AI</strong><small>Portal de proveedores</small></div></div>
+  <div class="switch"><a href="cliente.html" data-art="__ART_CLIENTE__">Cliente</a><a class="on" href="proveedor.html" data-art="__ART_PROVEEDOR__">Proveedor</a></div>
+  <div class="org">Distribuidora Don Carlos Mayorista<span>Centro de distribución Quillota</span></div>
+  <nav id="nav">
+    <a href="#inicio" data-v="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>Inicio</a>
+    <a href="#entrantes" data-v="entrantes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 01-2 2H4a2 2 0 01-2-2v-6z"/></svg>Pedidos entrantes<span class="n" id="nnew" hidden></span></a>
+    <a href="#despacho" data-v="despacho"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h13v10H3zM16 10h3l2 3v4h-5"/><circle cx="7" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>Despacho</a>
+    <a href="#catalogo" data-v="catalogo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg>Catálogo y stock</a>
+    <a href="#asistente" data-v="asistente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg>Asistente</a>
+  </nav>
+  <div class="me"><div class="av">CR</div><div>Carlos Rojas<br><small>Jefe de despacho</small></div><button class="devbtn" id="devopen" title="Registro de llamadas API (Ctrl+L)">API</button></div>
+</aside>
+
+<main>
+  <!-- INICIO -->
+  <section class="view" id="v-inicio">
+    <header><div><h1 id="saludo">Hola, Carlos</h1><p id="hoy">Operación del día</p></div>
+      <div class="hr"><span class="live" id="live"><i></i>Servicio operativo</span><a class="btn" href="#entrantes">Revisar pedidos</a></div></header>
+    <div class="kpis">
+      <div class="kpi"><span>Por confirmar</span><b id="knew">0</b><em class="mut">pedidos nuevos de clientes</em></div>
+      <div class="kpi"><span>En ruta ahora</span><b id="kruta">0</b><em class="mut">con cadena de frío monitoreada</em></div>
+      <div class="kpi"><span>Ventas de la semana</span><b id="kventas">$0</b><em class="up">+9,4% vs. semana anterior</em></div>
+      <div class="kpi"><span>Entregas a tiempo</span><b>96,4%</b><em class="mut">últimos 30 días</em></div>
+    </div>
+    <div class="g2">
+      <div class="card"><div class="ch"><h3>Ventas por cliente</h3><span class="mut sm">CLP, esta semana</span></div><div id="vcli"></div></div>
+      <div class="card"><div class="ch"><h3>Stock crítico</h3><a class="btn g s" href="#catalogo">Ver catálogo</a></div><div id="crit"></div></div>
+    </div>
+    <div class="card" style="margin-top:20px"><div class="ch"><h3>Pedidos por confirmar</h3><a class="btn g s" href="#entrantes">Abrir bandeja</a></div><div class="scroll"><table class="stack" id="tnew"></table></div></div>
+    <p class="note">Datos de ejemplo para el centro de distribución de demostración.</p>
+  </section>
+
+  <!-- ENTRANTES -->
+  <section class="view" id="v-entrantes">
+    <header><div><h1>Pedidos entrantes</h1><p>Mensajes de tus clientes ya convertidos en pedido, cruzados con tu catálogo y stock.</p></div>
+      <div class="seg" id="fil"><button class="on" data-f="nuevo">Por confirmar</button><button data-f="todos">Todos</button></div></header>
+    <div id="ords"></div>
+  </section>
+
+  <!-- DESPACHO -->
+  <section class="view" id="v-despacho">
+    <header><div><h1>Despacho</h1><p>Mueve cada pedido a medida que avanza. Los clientes ven el mismo estado en su seguimiento.</p></div>
+      <button class="btn g" id="sync">Sincronizar estados</button></header>
+    <div class="kan" id="kan"></div>
+  </section>
+
+  <!-- CATALOGO -->
+  <section class="view" id="v-catalogo">
+    <header><div><h1>Catálogo y stock</h1><p>Precios netos por unidad de venta. El stock baja al aceptar pedidos.</p></div>
+      <input id="cbus" placeholder="Buscar producto" style="width:240px"></header>
+    <div class="card"><div class="scroll"><table class="stack" id="tcat"></table></div></div>
+    <p class="note">Precios y stock de ejemplo.</p>
+  </section>
+
+  <!-- ASISTENTE -->
+  <section class="view" id="v-asistente">
+    <header><div><h1>Asistente</h1><p>Respuestas basadas en las políticas y la documentación del servicio, siempre con su fuente.</p></div></header>
+    <div class="card chat">
+      <div class="msgs" id="msgs"><div class="m a"><div class="b">Hola Carlos. Pregúntame sobre cotizaciones, borradores de pedido, aprobaciones o cómo funciona el servicio.</div></div></div>
+      <div class="chips sug" id="sug">
+        <button class="chip">¿Cómo se calculan las cotizaciones con IVA?</button>
+        <button class="chip">¿Cancelar un borrador de pedido es riesgo medio?</button>
+        <button class="chip">¿Qué acciones de riesgo alto requieren aprobación humana?</button>
+        <button class="chip">¿Qué pasa si hay un error 503?</button>
+      </div>
+      <form class="composer" id="fq"><input id="q" placeholder="Escribe tu pregunta…" autocomplete="off"><button class="btn">Enviar</button></form>
+    </div>
+  </section>
+</main>
+</div>
+
+<div class="dev" id="dev" aria-label="Registro de llamadas API">
+  <header><h2>Registro de llamadas API <span class="mut" id="dcount"></span></h2><div class="tools"><button id="dcopy">Copiar JSON</button><button id="dclear">Limpiar</button><button id="dclose">Cerrar</button></div></header>
+  <div class="list" id="dlist"></div>
+  <div class="det" id="ddet"><p class="mut">Selecciona una llamada.</p></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/*__COMUN__*/
+
+/* ---------- datos de ejemplo ---------- */
+const CAT=[["tomate limachino","caja",18500,42,10],["palta hass","caja",32900,6,10],["harina panadera","saco",21900,60,15],["posta negra","kilo",9800,85,20],["lavaloza concentrado","bidon",12400,18,8],["cebolla morada","kilo",1290,140,30],["crema","litro",4590,24,10],["huevos","docena",3200,90,20],["queso mantecoso","kilo",8900,4,8],["papas","saco",15900,30,10],["lechuga costina","unidad",790,0,40],["merluza austral","kilo",7600,26,10]].map(([n,u,p,s,m])=>({n,u,p,s,m}));
+const ORD=[
+ {id:"PED-2041",cli:"Restaurante Bahía Central",con:"Camila Muñoz",hora:"21:42",est:"nuevo",txt:"Hola don Carlos, para mañana necesitamos con urgencia 2 cajas de tomate limachino bien firme, 3 sacos de harina panadera, unos 10 kilos de posta negra limpia y 2 bidones de lavaloza concentrado. Ah y si tiene palta hass, mándeme 1 caja. Gracias!"},
+ {id:"PED-2042",cli:"Café Cerro Alegre",con:"Andrea Soto",hora:"20:58",est:"nuevo",txt:"Para el turno de la noche: 4 litros de crema, 12 docenas de huevos, 3 kilos de queso mantecoso laminado y 2 sacos de papas. Que llegue antes de las 18h"},
+ {id:"PED-2043",cli:"Hotel Mirador del Puerto",con:"Javier Pérez",hora:"19:15",est:"nuevo",txt:"Buenas! mándame media caja de tomate limachino firme, 6 kilos de merluza austral y 5 kilos de cebolla morada. Saludos"},
+ {id:"PED-1001",cli:"Restaurante Bahía Central",con:"Camila Muñoz",hora:"ayer",est:"transito",frio:"3,8 °C",total:386500},
+ {id:"PED-2038",cli:"Sushi Barón",con:"Kenji Araya",hora:"ayer",est:"preparacion",total:214700},
+ {id:"PED-2036",cli:"Café Cerro Alegre",con:"Andrea Soto",hora:"ayer",est:"aceptado",total:96300},
+ {id:"PED-1002",cli:"Restaurante Bahía Central",con:"Camila Muñoz",hora:"lun",est:"entregado",total:142800},
+];
+const VENTAS=[["Restaurante Bahía Central",1284600],["Hotel Mirador del Puerto",942300],["Sushi Barón",611900],["Café Cerro Alegre",388200]];
+let filtro="nuevo";
+const plu=(n,u)=>n>1?u+(/[aeiou]$/.test(u)?"s":"es"):u;
+const norm=t=>sinTildes(t.toLowerCase());
+const buscar=prod=>{const p=norm(prod);return CAT.find(c=>p.includes(norm(c.n))||norm(c.n).includes(p.split(" ")[0]))};
+const ESTADOS={nuevo:["Por confirmar","p-w"],aceptado:["Aceptado","p-b"],preparacion:["En preparación","p-w"],transito:["En tránsito","p-b"],entregado:["Entregado","p-ok"],rechazado:["Rechazado","p-e"]};
+
+const hoy=new Date(),hh=hoy.getHours();
+$("#saludo").textContent=(hh<12?"Buenos días":hh<20?"Buenas tardes":"Buenas noches")+", Carlos";
+$("#hoy").textContent=hoy.toLocaleDateString("es-CL",{weekday:"long",day:"numeric",month:"long"}).replace(/^./,c=>c.toUpperCase())+" · operación del día";
+
+/* ---------- vistas ---------- */
+function ir(){const v=location.hash.slice(1)||"inicio";if(!$("#v-"+v))return;$$(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));$$("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));scrollTo(0,0)}
+addEventListener("hashchange",ir);
+
+function resumen(){
+  const nuevos=ORD.filter(o=>o.est==="nuevo");
+  $("#knew").textContent=nuevos.length;$("#nnew").hidden=!nuevos.length;$("#nnew").textContent=nuevos.length;
+  $("#kruta").textContent=ORD.filter(o=>o.est==="transito").length;
+  const extra=ORD.filter(o=>o.aceptadoAhora).reduce((a,o)=>a+o.total,0);
+  $("#kventas").textContent=clp(VENTAS.reduce((a,v)=>a+v[1],0)+extra);
+  const max=VENTAS[0][1];
+  $("#vcli").innerHTML=VENTAS.map(v=>`<div class="hbar"><span>${esc(v[0])}</span><i style="width:${Math.round(v[1]/max*100)}%"></i><span>${clp(v[1])}</span></div>`).join("");
+  const crit=CAT.filter(c=>c.s<c.m);
+  $("#crit").innerHTML=crit.length?crit.map(c=>`<div class="wam" style="grid-template-columns:minmax(0,1fr) auto"><div><b class="sm">${esc(c.n)}</b><p>Mínimo ${c.m} ${c.u}${c.m>1?"s":""}</p></div><span class="pill ${c.s?"p-w":"p-e"}">${c.s?c.s+" en stock":"Agotado"}</span></div>`).join(""):'<div class="empty">Todo el stock sobre el mínimo.</div>';
+  $("#tnew").innerHTML='<thead><tr><th>Pedido</th><th>Cliente</th><th>Recibido</th><th></th></tr></thead><tbody>'+(nuevos.length?nuevos.map(o=>`<tr><td class="id">${o.id}</td><td>${esc(o.cli)}<div class="mut sm">${esc(o.con)}</div></td><td>${o.hora}</td><td style="text-align:right"><a class="btn g s" href="#entrantes">Revisar</a></td></tr>`).join(""):'<tr><td colspan="4" class="mut">Sin pedidos por confirmar.</td></tr>')+"</tbody>";
+}
+
+/* ---------- pedidos entrantes ---------- */
+async function interpretarTodos(){
+  for(const o of ORD.filter(o=>o.txt&&!o.items)){
+    const r=await api("POST","/extraer-pedido",{texto:o.txt},true);
+    o.items=r.status===200?r.data.pedido.items:[];o.urgente=r.status===200&&r.data.pedido.urgente;o.ms=r.ms;
+    drawOrds();
+  }
+}
+function lineas(o){
+  return o.items.map(i=>{const c=buscar(i.producto_mencionado);const sub=c?Math.round(i.cantidad*c.p):0;return{...i,c,sub,ok:c&&c.s>=i.cantidad}});
+}
+function drawOrds(){
+  const lista=ORD.filter(o=>o.txt&&(filtro==="todos"||o.est===filtro));
+  $("#ords").innerHTML=lista.length?lista.map(o=>{
+    const[el,ec]=ESTADOS[o.est];
+    let cuerpo='<div class="empty"><span class="dots"><i></i><i></i><i></i></span><br>Interpretando mensaje…</div>',acc="";
+    if(o.items){
+      const L=lineas(o),neto=L.reduce((a,l)=>a+l.sub,0),iva=Math.round(neto*.19);o.total=neto+iva;
+      const falta=L.some(l=>!l.ok);
+      cuerpo=`<div class="scroll"><table class="stack"><thead><tr><th>Insumo</th><th>Cant.</th><th>Stock</th><th style="text-align:right">Subtotal</th></tr></thead><tbody>${L.map(l=>`<tr><td><b>${esc(l.producto_mencionado)}</b>${l.observaciones?` <span class="tag">${esc(l.observaciones)}</span>`:""}</td><td>${String(l.cantidad).replace(".",",")} ${esc(plu(l.cantidad,l.unidad_mencionada))}</td><td>${!l.c?'<span class="pill p-e">No en catálogo</span>':l.ok?`<span class="pill p-ok">${l.c.s} disp.</span>`:`<span class="pill p-e">Solo ${l.c.s}</span>`}</td><td class="num">${l.c?clp(l.sub):"—"}</td></tr>`).join("")}</tbody></table></div>
+        <div class="tot"><span>Neto <b>${clp(neto)}</b></span><span>IVA 19% <b>${clp(iva)}</b></span><span>Total <b>${clp(neto+iva)}</b></span></div>`;
+      if(o.est==="nuevo")acc=`<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap">${falta?'<span class="mut sm" style="align-self:center">Hay insumos sin stock suficiente: se aceptará lo disponible.</span>':""}<button class="btn no s" data-r="${o.id}">Rechazar</button><button class="btn ok s" data-a="${o.id}">Aceptar pedido</button></div>`;
+    }
+    return`<div class="ord"><div class="ord-h"><div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h3 style="font-size:16px">${esc(o.cli)}</h3><span class="pill ${ec}">${el}</span>${o.urgente?'<span class="pill p-e">Urgente</span>':""}</div><div class="mut sm"><span class="id">${o.id}</span> · ${esc(o.con)} · ${o.hora}</div></div>${o.ms?`<span class="tag">interpretado en ${(o.ms/1000).toFixed(2).replace(".",",")} s</span>`:""}</div>
+      <div class="ord-b"><div><div class="mut sm" style="margin-bottom:6px">Mensaje original (WhatsApp)</div><div class="bubble" style="margin:0">${esc(o.txt)}</div></div><div>${cuerpo}${acc}</div></div></div>`;
+  }).join(""):'<div class="empty">No hay pedidos por confirmar. Todo al día.</div>';
+  $$("[data-a]").forEach(b=>b.onclick=()=>decidir(b.dataset.a,true));
+  $$("[data-r]").forEach(b=>b.onclick=()=>decidir(b.dataset.r,false));
+  resumen();
+}
+function decidir(id,ok){
+  const o=ORD.find(x=>x.id===id);
+  if(ok){for(const l of lineas(o))if(l.c)l.c.s=Math.max(0,l.c.s-l.cantidad);o.est="aceptado";o.aceptadoAhora=true;toast(`${id} aceptado. Pasa a despacho.`)}
+  else{o.est="rechazado";toast(`${id} rechazado. Se avisó al cliente.`)}
+  drawOrds();drawKan();drawCat();
+}
+$$("#fil button").forEach(b=>b.onclick=()=>{filtro=b.dataset.f;$$("#fil button").forEach(x=>x.classList.toggle("on",x===b));drawOrds()});
+
+/* ---------- despacho ---------- */
+const COLS=[["Por preparar",["aceptado","preparacion"]],["En tránsito",["transito"]],["Entregados",["entregado"]]];
+const SIG={aceptado:["preparacion","Iniciar preparación"],preparacion:["transito","Despachar"],transito:["entregado","Marcar entregado"]};
+function drawKan(){
+  $("#kan").innerHTML=COLS.map(([t,es])=>{const L=ORD.filter(o=>es.includes(o.est));return`<div class="col"><h3>${t}<span class="mut">${L.length}</span></h3>${L.map(o=>`<div class="tk"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(o.cli)}</b><span class="id">${o.id}</span></div>
+     <div class="row2"><span class="pill ${ESTADOS[o.est][1]}">${ESTADOS[o.est][0]}</span>${o.total?`<b>${clp(o.total)}</b>`:""}</div>
+     ${o.frio&&o.est==="transito"?`<div class="row2"><span class="mut sm">Cadena de frío</span><span class="pill p-ok">${o.frio}</span></div>`:""}
+     ${SIG[o.est]?`<div class="row2"><span></span><button class="btn g s" data-n="${o.id}">${SIG[o.est][1]}</button></div>`:""}</div>`).join("")||'<p class="mut sm" style="margin:4px">Vacío</p>'}</div>`}).join("");
+  $$("[data-n]").forEach(b=>b.onclick=()=>{const o=ORD.find(x=>x.id===b.dataset.n);o.est=SIG[o.est][0];if(o.est==="transito")o.frio="4,1 °C";toast(`${o.id}: ${ESTADOS[o.est][0].toLowerCase()}`);drawKan();resumen()});
+}
+async function sync(){
+  for(const id of ["PED-1001","PED-1002"]){
+    const r=await api("GET",`/pedidos/${id}`);
+    if(r.status===200){const s=norm(r.data.estado),o=ORD.find(x=>x.id===id);o.est=s.includes("entregado")?"entregado":s.includes("transito")?"transito":s.includes("prepar")?"preparacion":o.est}
+  }
+  drawKan();resumen();
+}
+$("#sync").onclick=async()=>{await sync();toast("Estados sincronizados")};
+
+/* ---------- catálogo ---------- */
+function drawCat(){
+  const q=norm($("#cbus").value.trim());
+  $("#tcat").innerHTML='<thead><tr><th>Producto</th><th>Unidad</th><th style="text-align:right">Precio neto</th><th style="text-align:right">Stock</th><th>Estado</th></tr></thead><tbody>'+CAT.filter(c=>!q||norm(c.n).includes(q)).map(c=>`<tr><td><b>${esc(c.n)}</b></td><td>${c.u}</td><td class="num">${clp(c.p)}</td><td class="num">${c.s}</td><td>${c.s===0?'<span class="pill p-e">Agotado</span>':c.s<c.m?'<span class="pill p-w">Bajo mínimo</span>':'<span class="pill p-ok">Disponible</span>'}</td></tr>`).join("")+"</tbody>";
+}
+$("#cbus").oninput=drawCat;
+
+/* ---------- asistente ---------- */
+function msg(cls,html){const d=document.createElement("div");d.className="m "+cls;d.innerHTML=html;$("#msgs").appendChild(d);$("#msgs").scrollTop=1e9;return d}
+async function preguntar(t){
+  if(!t.trim())return;msg("u",`<div class="b">${esc(t)}</div>`);
+  const w=msg("a",'<div class="b"><span class="dots"><i></i><i></i><i></i></span></div>');
+  const r=await api("POST","/consulta",{pregunta:t});w.remove();
+  if(r.status!==200){msg("a x",`<div class="b">${r.status===422?"La pregunta debe tener entre 3 y 500 caracteres.":"No pude responder en este momento. Intenta de nuevo."}</div>`);return}
+  const bloq=r.data.respuesta==="No puedo atender esa solicitud.";
+  msg("a"+(bloq?" x":""),`<div class="b">${esc(r.data.respuesta)}</div>${r.data.fuentes.length?`<div class="src">${r.data.fuentes.map(f=>`<span>${esc(f)}</span>`).join("")}</div>`:""}`);
+}
+$("#fq").onsubmit=e=>{e.preventDefault();const q=$("#q").value;$("#q").value="";preguntar(q)};
+$$("#sug .chip").forEach(c=>c.onclick=()=>preguntar(c.textContent));
+
+/* ---------- arranque ---------- */
+ir();drawOrds();drawKan();drawCat();
+(async()=>{
+  const r=await api("GET","/salud");
+  if(r.status!==200)$("#live").innerHTML='<i style="background:var(--warn);box-shadow:0 0 0 3px var(--warns)"></i>Servicio degradado';
+  await sync();
+  await interpretarTodos();
+})();
+}
+</script>
+</body>
+</html>

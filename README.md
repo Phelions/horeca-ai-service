@@ -651,6 +651,7 @@ Además, el estado de las aprobaciones vive en memoria: se pierde al reiniciar e
 
 - `servicio/`: la API FastAPI (rutas, esquemas, contratos, cadena RAG desacoplada, seguridad, fundamentación y configuración).
 - `interfaz/`: la interfaz web mínima y su `Dockerfile`.
+- `front/`: front demo opcional (HTML/CSS/JS sin dependencias) con vistas de cliente y proveedor y un inspector de llamadas a la API. No entra en la imagen Docker ni en las pruebas.
 - `tests/`: todas las suites de pruebas unitarias, de integración y parciales (`tests/parciales/`).
 - `docs/`: fichas, matrices, registros, [`docs/api.md`](docs/api.md), [`docs/decisiones.md`](docs/decisiones.md), [`docs/limitaciones.md`](docs/limitaciones.md), [`docs/diario_de_friccion.md`](docs/diario_de_friccion.md), [`docs/prueba_transferencia.md`](docs/prueba_transferencia.md), [`docs/defensa.md`](docs/defensa.md), [`docs/demo_respaldo.md`](docs/demo_respaldo.md) y [`docs/gate3.md`](docs/gate3.md).
 - `evidencias/`: trazas, logs JSONL y resultados históricos de los Módulos 1 y 2.
@@ -753,6 +754,25 @@ python ensayo_demo.py --respaldo
 python ensayo_demo.py --comprobar
 python verificar_gate3.py --con-docker --escribir
 ```
+
+---
+
+## 🖥️ 7.14. Front Demo Opcional (vistas de cliente y proveedor)
+
+La carpeta [`front/`](front/README.md) trae un front de demostración que consume la misma API. Está aislado: no modifica `servicio/`, no agrega dependencias a `requirements.txt` y no entra en la imagen Docker (el `Dockerfile` copia archivos explícitos y `.dockerignore` excluye `front/`).
+
+```bash
+# 1. Levantar la API como siempre (local o con docker compose up)
+.venv/bin/uvicorn servicio.main:app --port 8000
+# 2. En otra terminal, servir el front (solo biblioteca estándar de Python)
+python front/servidor.py --api http://127.0.0.1:8000
+# 3. Abrir en el navegador la dirección que imprime el script
+```
+
+- `front/servidor.py` sirve los estáticos y reenvía `/api/*` a la API, así el navegador no necesita CORS. La URL de la API se cambia con `--api` o la variable `API_URL`.
+- Si la API no responde, el front pasa a datos simulados y lo indica en pantalla.
+- Vistas: `index.html` (consola con inspector de llamadas), `cliente.html` (restaurante) y `proveedor.html` (proveedor). Las dos últimas se regeneran con `python front/_fuentes/build.py`.
+- El extractor de pedidos (`src/order_parser.py`) no está expuesto en la API REST; el front lo simula.
 
 ---
 
