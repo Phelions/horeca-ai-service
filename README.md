@@ -6,7 +6,13 @@
 
 > **Solución de Inteligencia Artificial Generativa para la digitalización, extracción estructurada de insumos y auditoría de costos en compras mayoristas para el sector HORECA (Hoteles, Restaurantes y Cafeterías).**
 
-**Acceso rápido (Gate 3 / operación actual):** [Requisitos](#requisitos) · [Instalación](#instalación-para-desarrollo) · [Configuración](#configuración) · [Cómo arrancar](#cómo-arrancar) · [Pruebas](#pruebas) · [Decisiones técnicas](#decisiones-técnicas) · [Limitaciones conocidas](#limitaciones-conocidas) · [Estructura](#estructura-del-repositorio) · [Informe Gate 3 (`docs/gate3.md`)](docs/gate3.md)
+**Acceso rápido (Gate 3 / operación actual):** [Requisitos](#requisitos) · [Instalación](#instalación-para-desarrollo) · [Configuración](#configuración) · [Cómo arrancar](#cómo-arrancar) · [Pruebas](#pruebas) · [Decisiones técnicas](#decisiones-técnicas) · [Limitaciones conocidas](#limitaciones-conocidas) · [Estructura](#estructura-del-repositorio) · [Video](#-video-de-demostración-gate-3) · [Informe Gate 3 (`docs/gate3.md`)](docs/gate3.md)
+
+## 🎬 Video de demostración (Gate 3)
+
+[![Video de demostración del Gate 3: puesta en marcha, camino feliz, casos de borde y limitaciones](https://img.youtube.com/vi/B-Jm_x34644/hqdefault.jpg)](https://youtu.be/B-Jm_x34644)
+
+Recorrido de 7 minutos y medio: problema y arquitectura, puesta en marcha con Docker Compose, camino feliz (consultas con fuente, pedidos, aprobación humana y Gemini real), casos de borde y limitaciones documentadas. [Ver en YouTube](https://youtu.be/B-Jm_x34644).
 
 ---
 
